@@ -6,7 +6,7 @@
 
 ## 结论和推荐接入点
 
-**推荐“读取原版源 prefab 当前 `ImageSystem.GetIcon` → 验证 `coui://ail/` 候选 → 仅对可见 10 项送 UI → `<img onError>` 回退本模组自带分区 SVG”。** 不要依赖 AIL 程序集、调用内部 `IconLibraryUtil`、反射 AIL 状态、猜测 `coui://ail/ColoredPropless/BuildingPrefab.<name>.png` 路径，或把用户是否安装 AIL 等同于图片已就绪。游戏 `ImageSystem.GetIcon(prefab)` 返回的是当前 `m_Icon` 经 `ResolveUri` 的结果，适合从**原版源建筑**获取已经完成的 AIL 替换；`GetThumbnail` 在无 icon 时退回 `thumbnail://`，而本机当前游戏版本的该 URI 只查预制图集，不会给缺图生长建筑自动渲染，因此不是这个方案的备用生图途径。[游戏 ImageSystem](<../../.research/treectl/gamefull/Game.UI/ImageSystem.cs#L60-L115>)；[AIL 实际替换](<../../.research/mod-sources/AssetIconLibrary-CSII/AssetIconLibrary/IconReplacerSystem.cs#L110-L163>)；[前轮图集核验](<asset-icon-library-调研.md#L7-L17>)。
+**推荐“读取原版源 prefab 当前 `ImageSystem.GetIcon` → 验证 `coui://ail/` 候选 → 仅对可见 10 项送 UI → `<img onError>` 回退本模组自带分区 SVG”。** 不要依赖 AIL 程序集、调用内部 `IconLibraryUtil`、反射 AIL 状态、猜测 `coui://ail/ColoredPropless/BuildingPrefab.<name>.png` 路径，或把用户是否安装 AIL 等同于图片已就绪。游戏 `ImageSystem.GetIcon(prefab)` 返回的是当前 `m_Icon` 经 `ResolveUri` 的结果，适合从**原版源建筑**获取已经完成的 AIL 替换；`GetThumbnail` 在无 icon 时退回 `thumbnail://`，而本机当前游戏版本的该 URI 只查预制图集，不会给缺图生长建筑自动渲染，因此不是这个方案的备用生图途径。[游戏 ImageSystem](<../../.research/game-decompiled/1.6.0/Game.UI/ImageSystem.cs#L60-L115>)；[AIL 实际替换](<../../.research/mod-sources/AssetIconLibrary-CSII/AssetIconLibrary/IconReplacerSystem.cs#L110-L163>)；[前轮图集核验](<asset-icon-library-调研.md#L7-L17>)。
 
 ### 一、可选性：区分“启用”“替换完成”“图片加载成功”
 
@@ -45,6 +45,6 @@
 | 用户使用自定义图片、第三方映射或关闭覆盖开关 | 尊重 AIL 最终写入的源建筑 icon 或回退 | 不读取内部缓存、不覆盖用户 `m_Icon`；不把未出现 AIL URI 当成异常 |
 | 用户切换 AIL 样式 | 提示需要游戏重启；新会话显示新风格或分区图 | 不推测运行中重载已处理 prefab；切换存档、重开面板须避免缓存旧图 |
 
-**已静态验证**当前本机 `Colossal.UI.dll` 中 `Colossal.UI.UIExtensions.ResolveUri`：仅对当前 `assetdb://<hostname>/` 做转换；其它非空 URI 直接原样返回。因此 `coui://ail/` 前缀由 `ImageSystem.GetIcon` 保留，按前缀识别有静态依据。**仍需运行时验证的风险：** Gameface 加载 AIL URI 到 `<img>` 是否可靠触发 `onLoad`/`onError`、AIL host 注册/替换先后时序、游戏切换存档时 `CatalogEntry`/前端模块级缓存生命周期及图标变更失效策略。这些不能由当前静态代码审阅代替游戏内验证；不能把“可选接入设计”说成已实现或保证 10 张图都存在。[游戏 GetIcon 解析 URI](<../../.research/treectl/gamefull/Game.UI/ImageSystem.cs#L60-L67>)；[AIL 宿主注册](<../../.research/mod-sources/AssetIconLibrary-CSII/AssetIconLibrary/Utilities/IconLibraryUtil.cs#L142-L163>)；[SSP 当前缓存](<../ssp-ui/src/mods/ssp-panel.tsx#L274-L322>)。
+**已静态验证**当前本机 `Colossal.UI.dll` 中 `Colossal.UI.UIExtensions.ResolveUri`：仅对当前 `assetdb://<hostname>/` 做转换；其它非空 URI 直接原样返回。因此 `coui://ail/` 前缀由 `ImageSystem.GetIcon` 保留，按前缀识别有静态依据。**仍需运行时验证的风险：** Gameface 加载 AIL URI 到 `<img>` 是否可靠触发 `onLoad`/`onError`、AIL host 注册/替换先后时序、游戏切换存档时 `CatalogEntry`/前端模块级缓存生命周期及图标变更失效策略。这些不能由当前静态代码审阅代替游戏内验证；不能把“可选接入设计”说成已实现或保证 10 张图都存在。[游戏 GetIcon 解析 URI](<../../.research/game-decompiled/1.6.0/Game.UI/ImageSystem.cs#L60-L67>)；[AIL 宿主注册](<../../.research/mod-sources/AssetIconLibrary-CSII/AssetIconLibrary/Utilities/IconLibraryUtil.cs#L142-L163>)；[SSP 当前缓存](<../ssp-ui/src/mods/ssp-panel.tsx#L274-L322>)。
 
 **本次变更范围**：只新增本设计文档；未改 C#/React 模组代码，未构建/部署或发布。是否提交以本项目 Git 记录为准。
