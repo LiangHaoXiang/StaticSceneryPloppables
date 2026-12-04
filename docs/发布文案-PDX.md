@@ -9,7 +9,7 @@
 |---|---|
 | 名称 / Title | Static Scenery Ploppables |
 | 版本 / Version | 0.1.0 |
-| 适用游戏版本 | 1.6.* |
+| 适用游戏版本 | 1.7.* |
 | 标签 / Tags | Code Mod、Tools |
 | 外部链接 | https://github.com/LiangHaoXiang/StaticSceneryPloppables |
 | 可见性 | Public（首发前可临时改 Private） |

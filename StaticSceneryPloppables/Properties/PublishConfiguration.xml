@@ -79,7 +79,7 @@ Every placement looks exactly like the real thing - the same building with its p
 	<!--Version-->
 	<ModVersion Value="0.4.2" />
 	<!--Recommended base game version-->
-	<GameVersion Value="1.6.*" />
+	<GameVersion Value="1.7.*" />
 	<!--Dependencies (optional)-->
 	<Dependency Id="" />
 	<!--Required DLC (optional)-->
