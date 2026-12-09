@@ -60,7 +60,7 @@ namespace StaticSceneryPloppables.Systems
             public bool IsSignature;     // 标志性建筑（密度单列 Signature 档）
             public bool IsService;       // 服务建筑（八类之一；图标走原版图路径）
             public bool IsMixed;         // 混合型住宅（住宅属性 + 可售卖/可制造）
-            public string Style;         // 风格："EU" / "NA" / ""（按 prefab 名前缀）
+            public string Style;         // 风格："EU"（欧美）/ "NA"（北美）/ ""（不分）；先看 prefab 名前缀，再看主题对象
         }
 
         // 供 UISystem 读取的进程级目录
@@ -221,6 +221,10 @@ namespace StaticSceneryPloppables.Systems
             }
         }
 
+        /// <summary>
+        /// 第一步：扫描游戏里所有建筑 prefab，挑出要收录的，放进待处理队列 m_Pending。
+        /// 之后的分帧构建只处理这个队列，不再全表扫描。
+        /// </summary>
         private void ScanSources()
         {
             var entities = m_PrefabQuery.ToEntityArray(Allocator.Temp);
@@ -229,26 +233,28 @@ namespace StaticSceneryPloppables.Systems
                 foreach (var entity in entities)
                 {
                     PrefabBase prefab = SafeGetPrefab(entity);
+                    // 只要建筑；名字以 SSP_ 开头的是我们自己上次生成的克隆，跳过
                     if (prefab is not BuildingPrefab bp || bp.name.StartsWith(Prefix))
                     {
                         continue;
                     }
 
-                    if (bp.Has<SpawnableBuilding>() || bp.Has<SignatureBuilding>())
-                    {
-                        // #27：标志性建筑——挂 SignatureBuilding 组件（无 SpawnableBuilding），
-                        // 实体侧同样由 LateInitialize 写入 SpawnableBuildingData（等级恒 5，见游戏源码）。
-                    }
-                    else if (ServiceZoneOf(bp) != null)
-                    {
-                        // 服务建筑（八类之一）：等级恒 0，不参与 L2/L4 去重
-                    }
-                    else
+                    // 是否收录，看它属于下面三类中的哪一类：
+                    bool included =
+                        // ① 分区生长建筑：挂 SpawnableBuilding（住宅/商业/办公/工业等）
+                        bp.Has<SpawnableBuilding>()
+                        // ② 标志性建筑：挂 SignatureBuilding，没有 SpawnableBuilding；
+                        //    实体侧由游戏的 LateInitialize 写入 SpawnableBuildingData，等级恒为 5
+                        || bp.Has<SignatureBuilding>()
+                        // ③ 服务建筑：挂 ServiceObject 且属于收录的八类之一（教育/医疗/垃圾/消防/治安行政/通讯/交通/公园）
+                        || ServiceZoneOf(bp) != null;
+                    if (!included)
                     {
                         continue;
                     }
 
-                    // 等级去重：2 级外观同 1 级、4 级同 3 级 → 不建 prefab 也不进目录（仅分区生长建筑）
+                    // 等级去重：2 级外观与 1 级相同、4 级与 3 级相同 → 不建 prefab 也不进目录。
+                    // 只有分区生长建筑有 2/4 级；标志性恒为 5 级，服务建筑没有等级（LevelOf 返回 0），不受影响。
                     int level = LevelOf(bp);
                     if (level == 2 || level == 4)
                     {
@@ -264,6 +270,10 @@ namespace StaticSceneryPloppables.Systems
             }
         }
 
+        /// <summary>
+        /// 第二步：为一栋原版建筑生成克隆并登记目录条目。对 m_Pending 队列里的每一个调用一次（分帧进行）。
+        /// 三件事：① 造出剥离版 prefab；② 注册进游戏的 prefab 系统；③ 在目录里加一条供面板显示。
+        /// </summary>
         private void BuildFor(BuildingPrefab source)
         {
             // 兜底：2/4 级不建（ScanSources 已过滤，这里再挡一次，保证列表与 prefab 一致）
@@ -402,7 +412,7 @@ namespace StaticSceneryPloppables.Systems
                         else if (zn.Contains("Medium")) density = "Medium";
                         else if (zn.Contains("High")) density = "High";
 
-                        // #27：标志性建筑单列为一种「密度」筛选类型（等级恒 5）
+                        // 标志性建筑单列为一种「密度」筛选类型（等级恒 5）
                         if (isSignature)
                         {
                             density = "Signature";
@@ -523,6 +533,8 @@ namespace StaticSceneryPloppables.Systems
         /// ⑦ 标志性建筑排在常规建筑之后（密度单列后通常已在②分离，此级兜底同密度混排场景）
         /// ⑧ 名称按字母/数字自然顺序
         /// 完全相等时按内部名兜底，保证顺序稳定。
+        /// 每一级只有在前一级比较结果相等时才轮到（即先按分区排，同分区内再按密度排，以此类推）。
+        /// 排序只在目录构建完成时执行一次，之后整份目录推给前端，前端不再重排。
         /// </summary>
         private sealed class CatalogComparer : IComparer<CatalogEntry>
         {
@@ -535,60 +547,69 @@ namespace StaticSceneryPloppables.Systems
                     return 0;
                 }
 
+                // 约定：null 排在最后
                 if (a == null || b == null)
                 {
                     return a == null ? 1 : -1;
                 }
 
+                // ① 分区
                 int c = ZoneRank(a).CompareTo(ZoneRank(b));
                 if (c != 0)
                 {
                     return c;
                 }
 
+                // ② 密度
                 c = DensityRank(a.Density).CompareTo(DensityRank(b.Density));
                 if (c != 0)
                 {
                     return c;
                 }
 
+                // ③ 占地总面积
                 c = (a.LotW * a.LotD).CompareTo(b.LotW * b.LotD);
                 if (c != 0)
                 {
                     return c;
                 }
 
+                // ④ 面宽
                 c = a.LotW.CompareTo(b.LotW);
                 if (c != 0)
                 {
                     return c;
                 }
 
+                // ⑤ 进深
                 c = a.LotD.CompareTo(b.LotD);
                 if (c != 0)
                 {
                     return c;
                 }
 
+                // ⑥ 等级
                 c = LevelRank(a.Level).CompareTo(LevelRank(b.Level));
                 if (c != 0)
                 {
                     return c;
                 }
 
+                // ⑦ 标志性排后
                 c = (a.IsSignature ? 1 : 0).CompareTo(b.IsSignature ? 1 : 0);
                 if (c != 0)
                 {
                     return c;
                 }
 
-                // 第 7 级：名称按「字母/数字」自然顺序（a 在 b 前、1 在 2 前、2 在 10 前）
+                // ⑧ 名称按「字母/数字」自然顺序（a 在 b 前、1 在 2 前、2 在 10 前）
                 c = NaturalCompare(a.Name, b.Name);
                 if (c != 0)
                 {
                     return c;
                 }
 
+                // 以上全部相等：用内部名兜底，保证排序结果稳定
                 return string.CompareOrdinal(a.RawName ?? string.Empty, b.RawName ?? string.Empty);
             }
 
@@ -597,7 +618,7 @@ namespace StaticSceneryPloppables.Systems
             {
                 switch (e.Zone)
                 {
-                    case "Residential": return e.IsMixed ? 1 : 0;
+                    case "Residential": return e.IsMixed ? 1 : 0;   // 住宅与混合型住宅的 Zone 相同，靠 IsMixed 区分先后
                     case "Commercial": return 2;
                     case "Office": return 3;
                     case "Industrial": return 4;
@@ -609,11 +630,11 @@ namespace StaticSceneryPloppables.Systems
                     case "Communications": return 10;
                     case "Transportation": return 11;
                     case "Parks": return 12;
-                    default: return 13;
+                    default: return 13;                              // 认不出的分区统一排最后
                 }
             }
 
-            /// <summary>密度顺序：无密度 0、低 1、中 2、高 3、标志性 4、其它 5。</summary>
+            /// <summary>密度顺序：无密度 0、低 1、中 2、高 3、标志性 4、其它 5。服务建筑密度为空，所以排在同分区最前。</summary>
             private static int DensityRank(string density)
             {
                 switch (density)
@@ -627,7 +648,12 @@ namespace StaticSceneryPloppables.Systems
                 }
             }
 
-            /// <summary>自然顺序比较：字母不区分大小写，连续数字按数值比较（2 &lt; 10）。</summary>
+            /// <summary>
+            /// 自然顺序比较（类似资源管理器里文件名的排法）：逐字符比较，不分大小写；
+            /// 遇到连续数字时按数值大小比，所以 "Item 2" 排在 "Item 10" 前面。
+            /// 实现：两边都在数字上时，先各吞掉整段数字，去掉前导零后「位数少的小」；
+            /// 位数相同再逐位比较；数字段相等则继续比后面的字符。
+            /// </summary>
             private static int NaturalCompare(string a, string b)
             {
                 a ??= string.Empty;
@@ -808,7 +834,7 @@ namespace StaticSceneryPloppables.Systems
                 CopyComponentIfPresent<ObjectSubNets>(src, clone);        // 附属线网声明（车道/路径/轨道/输电线等）
                 CopyComponentIfPresent<SpawnableObject>(src, clone);      // 随机装饰组（概率+随机组）
 
-                // #37 过滤功能性子网：输电线/轨道/水管/水道在克隆放置后会成为真实市政网络 →
+                // 过滤功能性子网：输电线/轨道/水管/水道在克隆放置后会成为真实市政网络 →
                 // NetXPSystem 按长度发经验（交通建筑连接轨道大额触发）、输电线节点未接入电网弹
                 // 「需要连接电缆」提示。保留道路与人行道（车道/停车/行人功能已验证依赖它们）。
                 // 注意：CopyComponentIfPresent 是浅拷贝，m_SubNets 数组与源 prefab 共享 →
@@ -943,6 +969,7 @@ namespace StaticSceneryPloppables.Systems
             }
         }
 
+        /// <summary>按实体取 prefab；取不到（比如实体对应的不是 prefab）返回 null，不抛异常。</summary>
         private PrefabBase SafeGetPrefab(Entity entity)
         {
             try
@@ -955,7 +982,7 @@ namespace StaticSceneryPloppables.Systems
             }
         }
 
-        /// <summary>诊断：打印排序后前 15 条，核对六级排序规则（仅 DiagnosticsEnabled）。</summary>
+        /// <summary>诊断：打印排序后前 15 条，核对八级排序规则（仅 DiagnosticsEnabled）。</summary>
         private void LogSortSample()
         {
             int n = System.Math.Min(15, Catalog.Count);

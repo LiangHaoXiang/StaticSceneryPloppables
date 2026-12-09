@@ -7,7 +7,7 @@ using UnityEngine.Scripting;
 namespace StaticSceneryPloppables
 {
     /// <summary>
-    /// 信息面板「用户创作内容」卡（#35）：选中 SSP 剥离建筑时，在原生信息面板中
+    /// 信息面板「用户创作内容」卡：选中 SSP 剥离建筑时，在原生信息面板中
     /// 显示本模组的信息卡（名称/作者/模组ID/版本/订阅数，全部由原生渲染器按 modId 从平台实时取）。
     /// 本类只负责「何时可见」并写出 modId——渲染完全复用原生 PdxModsSection 渲染器
     /// （前端把它按类型键映射到本类，见 ssp-ui/src/mods/ssp-info-section.tsx）。

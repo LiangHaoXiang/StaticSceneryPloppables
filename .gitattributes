@@ -1,0 +1,5 @@
+# 批处理脚本强制 CRLF 换行。
+# 原因：cmd.exe 读取含多字节字符（如中文说明）的 .cmd 文件时，LF 换行会让它读行错位、
+# 执行顺序错乱。build.cmd 末尾有中文说明，所以必须是 CRLF。详见 build.cmd 文件头。
+*.cmd text eol=crlf
+*.bat text eol=crlf

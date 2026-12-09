@@ -175,7 +175,10 @@ function matchesFilter(it: CatalogItem, f: FilterState, query: string): boolean 
     return true;
 }
 
-/* ---------- 原版 TextInput 取用 ---------- */
+/* ---------- 原版 TextInput 取用 ----------
+ * 为什么绕这一圈：cs2/ui 没有导出输入框组件，但原版界面里有一个。
+ * 游戏把界面模块登记在一个全局注册表里，这里按路径把它取出来用，
+ * 这样搜索框的外观、焦点行为都和原版一致；万一取不到，调用方会退回自绘的 <input>。 */
 function useVanillaTextInput(): any {
     const [comp, setComp] = React.useState<any>(null);
     React.useEffect(() => {
@@ -191,7 +194,10 @@ function useVanillaTextInput(): any {
     return comp;
 }
 
-/* ---------- 错误边界 ---------- */
+/* ---------- 错误边界 ----------
+ * 面板是嵌在游戏界面里渲染的：面板里任何一处渲染抛异常，如果不拦住，
+ * 会连着把外层工具栏甚至整个游戏界面一起带崩。这里把错误限制在面板内部，
+ * 只在面板位置显示一行提示，其余界面不受影响。 */
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: string | null }> {
     state = { error: null as string | null };
     static getDerivedStateFromError(err: any) { return { error: String(err?.message ?? err) }; }
@@ -704,21 +710,40 @@ function FilterPanel(props: { filter: FilterState; apply: (next: FilterState) =>
 }
 
 /* ---------- 主容器：工具栏按钮 + 主面板 + 筛选面板 ---------- */
+// 下面两个是原版工具栏的样式类（按钮外形、分隔线），从游戏的界面模块里按路径取出来复用
 const ToolBarButtonTheme: Theme | any = getModule(
     "game-ui/game/components/toolbar/components/feature-button/toolbar-feature-button-new.module.scss",
     "classes"
 );
 const ToolBarTheme: Theme | any = getModule("game-ui/game/components/toolbar/toolbar.module.scss", "classes");
 
+/**
+ * 本模组在工具栏上的入口，也是整个面板的宿主。
+ *
+ * 这是游戏提供的一种「包装原版组件」的写法：index.tsx 里把它登记为对原版
+ * PhotoModeToggle 按钮的扩展，游戏就会把【原版的那个按钮组件】作为参数 Component 传进来。
+ * 这里返回的新组件要做两件事：画出我们自己的按钮，然后把传进来的原版组件
+ * （<Component {...otherProps} />）原样渲染出来——少了这一句，原版那个按钮就消失了。
+ *
+ * 面板的开关、筛选条件、选中条目这些状态都放在这里，而不是放在面板组件里：
+ * 因为这个宿主组件在游戏运行期间一直存在，面板关闭时只是不再渲染面板，
+ * 所以这些状态不会丢，重新打开面板时还在。
+ *
+ * 状态放在组件里（而不是模块级）的好处是：每次进入游戏都会重新挂载，不会带着上一座城市的数据。
+ * 对比：目录缓存放在模块级（见 persisted），因为切换存档后目录内容完全相同，没必要重拉。
+ */
 export const SSPToolbarIcon: ModuleRegistryExtend = (Component) => {
     return (props: any) => {
+        // children 不属于这个宿主；其余的 props 要原样交给被包装的原版组件
         const { children, ...otherProps } = props || {};
+        // open：主面板是否打开。showFilter 单独记，这样关掉主面板不会连带忘掉「筛选面板是开着的」
         const [open, setOpen] = React.useState(false);
         const [showFilter, setShowFilter] = React.useState(false);
         // 当前选中条目（最近一次点击放置的）：蓝色高亮显示；面板关闭重开仍保留
         const [selected, setSelected] = React.useState(-1);
         // 筛选状态提到这里：面板与筛选弹层共用同一份 state，点选即刻高亮
         const [filter, setFilter] = React.useState<FilterState>(persisted.filter);
+        // 点击条目 = 选中并通知 C# 激活放置工具（"ssp.select" 对应 SceneryPloppableUISystem.Select）
         const pick = React.useCallback((i: number) => {
             setSelected(i);
             (window as any).engine.trigger("ssp.select", i);

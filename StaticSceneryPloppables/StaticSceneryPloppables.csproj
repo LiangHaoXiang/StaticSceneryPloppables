@@ -103,7 +103,7 @@
     </Target>
 
     <!--
-      pdb 只服务于编译期的 ILPP，运行为不需要；而工具链会把 OutDir（含 pdb）整体复制进部署目录，
+      pdb 只服务于编译期的 ILPP，运行时不需要；而工具链会把 OutDir（含 pdb）整体复制进部署目录，
       pdb 因此占发布包体积近一半（约 78 KB / 164 KB）。部署后直接从部署目录删除。
     -->
     <Target Name="SSPStripSymbolsFromDeploy" AfterTargets="DeployWIP" Condition="'$(DeployDir)' != ''">

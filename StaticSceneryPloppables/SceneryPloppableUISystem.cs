@@ -11,7 +11,7 @@ namespace StaticSceneryPloppables
 {
     /// <summary>
     /// Gameface 桥：**一次性推送整份目录**（ssp.catalog）+ 选择放置（ssp.select）+ 工具取消事件（ssp.uievent）
-    /// + 按需图标查询（ssp.requestOptionalIcon → ssp.optionalIconResult，仅当前可见窗口条目，见 #16 AIL 可选增强）
+    /// + 按需图标查询（ssp.requestOptionalIcon → ssp.optionalIconResult，仅当前可见窗口条目；配合可选的 Asset Icon Library）
     /// + 放置工具激活状态（ssp.toolActive，Esc 两段式第一段的判断依据）。
     /// 目录只推送一次，搜索/筛选/排序全部在前端完成——打字不触发任何 C# 计算。
     /// 绑定协议：GetterValueBinding 推送事件名为 &lt;name&gt;.update，JS 需先 trigger &lt;name&gt;.subscribe。
@@ -135,9 +135,12 @@ namespace StaticSceneryPloppables
         }
 
         /// <summary>
-        /// 返回源建筑当前可用的图标 URI；空值表示缺失/未就绪，由 UI 保留分区 SVG。
-        /// 优先级：AIL 已替换的 coui://ail/ 图 → 标志性建筑的原版图（#27：其在原版图集中有图，
-        /// 有内置 m_Icon 直接用，否则用 thumbnail://——该 URI 仅对图集内条目有效，故只对标志性条目放行）。
+        /// 响应前端的图标查询（请求格式 "目录下标:流水号"，回应原样带回两者并附上图标地址）。
+        /// 返回源建筑当前可用的图标地址；空地址表示没有可用图标，由前端保留分区图。
+        /// 优先级：
+        ///   ① 装了 Asset Icon Library 且它已替换了该建筑的图标（coui://ail/ 开头）→ 用它；
+        ///   ② 标志性建筑和服务建筑 → 用原版图标（这两类在游戏自带图集里有图，不需要任何其他模组）；
+        ///   ③ 其余常规分区建筑 → 没装 AIL 就返回空，前端显示分区图。
         /// </summary>
         private void RequestOptionalIcon(string request)
         {

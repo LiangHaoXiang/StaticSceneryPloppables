@@ -32,7 +32,7 @@ namespace StaticSceneryPloppables
             updateSystem.UpdateAt<Tools.SceneryPlacementTool>(SystemUpdatePhase.ToolUpdate);
             updateSystem.UpdateAt<SceneryPloppableUISystem>(SystemUpdatePhase.UIUpdate);
 
-            // 信息面板「用户创作内容」文本卡（#35）：驱动 OnUpdate + 挂入原版中区 section 列表
+            // 信息面板「用户创作内容」卡：驱动 OnUpdate + 挂入原版中区 section 列表
             updateSystem.UpdateAt<SspModInfoSection>(SystemUpdatePhase.UIUpdate);
             updateSystem.World.GetOrCreateSystemManaged<Game.UI.InGame.SelectedInfoUISystem>()
                 .AddMiddleSection(updateSystem.World.GetOrCreateSystemManaged<SspModInfoSection>());

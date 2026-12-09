@@ -39,8 +39,13 @@ namespace StaticSceneryPloppables.Localization
             "LevelNote", "Signature",
             "Education", "Healthcare", "FireRescue", "PoliceAdmin",
             "Communications", "Transportation", "Parks", "Garbage",
-                                };
+        };
 
+        /// <summary>
+        /// 各语言的词条，顺序必须与上面的 Keys 一一对应（第 n 个值就是第 n 个 key 的翻译）。
+        /// 新增词条时：先在 Keys 末尾加 key，再在每个语言数组末尾按同样位置加翻译。
+        /// 前端另有一份英文兜底表（ssp-panel.tsx 的 FALLBACK_EN），取不到字典时的显示文案，也要同步加。
+        /// </summary>
         private static readonly Dictionary<Lang, string[]> Values = new Dictionary<Lang, string[]>
         {
             [Lang.EN] = new[]
