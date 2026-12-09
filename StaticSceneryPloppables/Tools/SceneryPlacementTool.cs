@@ -1,3 +1,9 @@
+// 放置工具。职责：把选中的克隆建筑交给游戏原版的「创建」管线去放，自己只负责激活和取消。
+// 位置：由 SceneryPloppableUISystem.Select 激活；被取消时留下一个事件，由 UISystem 转给前端去关面板。
+// 注意：只用 Create 模式（图章模式是 0.1.3 之前的旧方案，已弃用）；地皮、装饰等由原版创建管线按克隆的声明生成，
+//   这里不需要、也不应该手动创建。
+// 相关：SceneryPloppableUISystem.cs、Systems/GrowableVariantSystem.cs。
+
 using Colossal.Logging;
 using Game.Prefabs;
 using Game.Tools;

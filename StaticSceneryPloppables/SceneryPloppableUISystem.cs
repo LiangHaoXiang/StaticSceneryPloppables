@@ -1,3 +1,10 @@
+// C# 与前端之间的桥。职责：把目录一次性推给面板，并把前端的「选条目 / 退工具 / 查图标」转成 C# 动作。
+// 位置：上游读 GrowableVariantSystem 的目录，下游驱动 Tools/SceneryPlacementTool；每帧 OnUpdate 监听工具的启用与取消。
+// 注意：Esc 是「先退工具、第二次再关面板」的两段式，靠这里的抑制位实现，别改成「工具一停就关面板」；
+//   目录只在构建完成后推送一次，搜索和筛选全在前端完成，不要在这里新加查询接口。
+// 相关：Systems/GrowableVariantSystem.cs、Tools/SceneryPlacementTool.cs、ssp-ui/src/mods/ssp-panel.tsx、
+//   ssp-ui/src/mods/optional-ail-icons.ts。
+
 using System;
 using System.Text;
 using Colossal.UI.Binding;

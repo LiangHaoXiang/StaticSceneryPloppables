@@ -1,3 +1,8 @@
+// 前端入口。职责：向游戏登记本模组的两处界面扩展——工具栏上的入口按钮，和信息面板里的模组卡。
+// 位置：游戏加载界面模块时执行一次；之后的工作都在 ssp-panel.tsx 和 ssp-info-section.tsx 里，这里不放界面状态。
+// 注意：第二个扩展传入的是「注册表对象」而不是组件，与类型声明不符，所以用了 as any（详见下方行内注释）。
+// 相关：mods/ssp-panel.tsx、mods/ssp-info-section.tsx。
+
 import { ModRegistrar } from "cs2/modding";
 import { SSPToolbarIcon } from "mods/ssp-panel";
 import { ExtendSelectedInfoSections } from "mods/ssp-info-section";

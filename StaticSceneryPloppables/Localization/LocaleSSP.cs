@@ -1,3 +1,9 @@
+// 界面词条表。职责：提供面板上所有文字的 11 种语言版本，注册进游戏的本地化字典后由前端按 SSP.LABEL[键名] 取用。
+// 位置：Mod.OnLoad 时整表注册；前端取值和英文兜底在 ssp-ui/src/mods/ssp-panel.tsx。
+// 注意：Keys 与每种语言的数组按「位置」一一对应，加词条要在所有语言数组的同一位置加；
+//   改了 Keys 就要同步前端那张英文兜底表（FALLBACK_EN），并核对每种语言的条目数等于 Keys 的条目数。
+// 相关：ssp-ui/src/mods/ssp-panel.tsx、Mod.cs。
+
 using System.Collections.Generic;
 using Colossal;
 

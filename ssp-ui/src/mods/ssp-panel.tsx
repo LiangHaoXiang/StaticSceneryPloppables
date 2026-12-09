@@ -1,3 +1,10 @@
+// 模组的主界面。职责：工具栏入口按钮、建筑面板（页签 / 搜索 / 筛选 / 只渲染可见几行的网格）和筛选面板。
+// 位置：由 index.tsx 把 SSPToolbarIcon 登记为对原版工具栏按钮的扩展；数据来自 C# 推送的 ssp.catalog，点条目触发 ssp.select。
+// 注意（改这里之前必读）：①列表只渲染可见的两行加一行缓冲，不要直接渲染全部两千多条；
+//   ②状态分两处放——目录缓存、搜索词、筛选条件在模块级（persisted），面板开关、筛选面板开关、选中项在宿主组件里；
+//   ③外层容器是自绘的，不要换成 cs2/ui 的 Panel，它会给内容再套一层滚动条。
+// 相关：optional-ail-icons.ts（条目图标）、SceneryPloppableUISystem.cs（绑定的 C# 一侧）、Localization/LocaleSSP.cs。
+
 import React from "react";
 import classNames from "classnames";
 import { Button, Panel, Portal, Tooltip } from "cs2/ui";
@@ -725,12 +732,12 @@ const ToolBarTheme: Theme | any = getModule("game-ui/game/components/toolbar/too
  * 这里返回的新组件要做两件事：画出我们自己的按钮，然后把传进来的原版组件
  * （<Component {...otherProps} />）原样渲染出来——少了这一句，原版那个按钮就消失了。
  *
- * 面板的开关、筛选条件、选中条目这些状态都放在这里，而不是放在面板组件里：
- * 因为这个宿主组件在游戏运行期间一直存在，面板关闭时只是不再渲染面板，
- * 所以这些状态不会丢，重新打开面板时还在。
+ * 面板开关、筛选面板开关、选中条目这些状态放在这个宿主组件里，而不是放在面板组件里：
+ * 面板关闭时只是不再渲染面板（下面 open 为假时整块不渲染），宿主组件本身还在，
+ * 所以重新打开面板时这些状态仍然保留。
  *
- * 状态放在组件里（而不是模块级）的好处是：每次进入游戏都会重新挂载，不会带着上一座城市的数据。
- * 对比：目录缓存放在模块级（见 persisted），因为切换存档后目录内容完全相同，没必要重拉。
+ * 与模块级状态的分工：整份目录缓存、搜索词、筛选条件放在模块级的 persisted 里，
+ * 面板的挂载与卸载不会动它们；上面这几个开关和选中项则跟着宿主组件走。
  */
 export const SSPToolbarIcon: ModuleRegistryExtend = (Component) => {
     return (props: any) => {

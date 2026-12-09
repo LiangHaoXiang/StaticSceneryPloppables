@@ -1,3 +1,9 @@
+// 模组入口。职责：注册三个系统（目录工厂、放置工具、界面桥）和信息卡，并把界面词条注入游戏的本地化字典。
+// 位置：游戏加载本模组时最先调用 OnLoad，之后的工作全部交给在这里注册的系统；OnDispose 只记一条日志。
+// 注意：系统要注册在各自的更新相位上；当前语言没有对应词条时注册一份英文兜底，避免界面出现空白键名。
+// 相关：Systems/GrowableVariantSystem.cs、SceneryPloppableUISystem.cs、Tools/SceneryPlacementTool.cs、
+//   SspModInfoSection.cs、Localization/LocaleSSP.cs、Localization/PrefabNamePatcher.cs。
+
 using Colossal.Logging;
 using Game;
 using Game.Modding;

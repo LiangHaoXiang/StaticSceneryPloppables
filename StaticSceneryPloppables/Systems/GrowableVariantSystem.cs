@@ -1,3 +1,9 @@
+// 目录工厂。职责：给每栋收录的原版建筑生成一份「去掉属性的克隆」（名字加 SSP_S_ 前缀），并登记成面板用的目录。
+// 位置：进入城市后才开始工作；产出的目录由 SceneryPloppableUISystem 推给前端，克隆由 Tools/SceneryPlacementTool 用来放置。
+// 注意（改这里之前必读）：①克隆时拷过来的数组与原版建筑共享，要改必须新建数组再赋回，不能原地修改；
+//   ②不能克隆路网（NetPrefab），放置时会原生崩溃；③SSP_S_ 名字和克隆的身份不能变，否则玩家存档里的建筑会变成白模。
+// 相关：SceneryPloppableUISystem.cs、Tools/SceneryPlacementTool.cs、Localization/PrefabNamePatcher.cs。
+
 using System.Collections.Generic;
 using System.Reflection;
 using Colossal.Entities;

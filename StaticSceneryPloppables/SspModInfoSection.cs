@@ -1,3 +1,9 @@
+// 信息面板里「用户创作内容」卡的 C# 一侧。职责：决定这张卡什么时候显示，并把模组 ID 交给原版去取模组详情。
+// 位置：由 Mod.OnLoad 挂进原版信息面板；负责画卡片的前端代码在 ssp-ui/src/mods/ssp-info-section.tsx。
+// 注意：卡片外观完全复用原版渲染器，本类只判断「显不显示」并写出 modId，不要在这里拼界面内容；
+//   显示条件是所选建筑的 prefab 名以 SSP_S_ 开头。
+// 相关：ssp-ui/src/mods/ssp-info-section.tsx、Mod.cs。
+
 using Colossal.Entities;
 using Colossal.UI.Binding;
 using Game.Prefabs;

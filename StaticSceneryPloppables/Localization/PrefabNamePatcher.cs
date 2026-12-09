@@ -1,3 +1,9 @@
+// 建筑名称的本地化注入。职责：让面板、悬停提示和信息面板显示克隆建筑的原版名字，并且切换语言后跟着变。
+// 位置：Mod.OnLoad 时订阅语言切换事件；目录构建完成后由目录工厂把「克隆名 → 原版标题键」的映射交给这里。
+// 注意：游戏按「Assets.NAME[prefab 名]」查词条，克隆的 SSP_S_ 名字原版没有，所以必须在这里补；
+//   先标记「已注入」再触发字典刷新，否则会递归触发自己。
+// 相关：Systems/GrowableVariantSystem.cs（PrefabTitleIds）、Mod.cs、Localization/LocaleSSP.cs。
+
 using System.Collections.Generic;
 using Colossal;
 using Colossal.Localization;

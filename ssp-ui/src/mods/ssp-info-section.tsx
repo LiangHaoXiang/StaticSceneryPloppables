@@ -1,9 +1,9 @@
-/**
- * 信息面板「用户创作内容」卡：把原生 PdxModsSection 渲染器（带内容框的原生卡）
- * 按类型键映射到我们的 SspModInfoSection —— C# 侧只写 modId=167410，
- * 卡片的标题/名称/作者/版本/订阅数全部由原生渲染器按 modId 从平台实时取。
- * 注册键 = C# section 类全名（InfoSectionBase.Write 序列化的 $type）。
- */
+// 信息面板「用户创作内容」卡的前端一侧。职责：把原版模组卡的渲染器登记到我们的 C# 卡片类型上（登记键是 C# 类的全名）。
+// 位置：由 index.tsx 调用；C# 侧只决定显不显示并只传 modId，卡片内容（名称 / 作者 / 版本 / 订阅数）由原版渲染器自己从平台取。
+// 注意：卡片的外框只有原版渲染器能画出来，用 cs2/ui 的面板组件拼不出同样的样子；
+//   找不到原版渲染器时（游戏更新可能改名）静默跳过，不要影响信息面板的其它部分。
+// 相关：StaticSceneryPloppables/SspModInfoSection.cs、index.tsx。
+
 export const SSP_INFO_SECTION_TYPE = "StaticSceneryPloppables.SspModInfoSection";
 const NATIVE_PDX_TYPE = "Game.UI.InGame.PdxModsSection";
 

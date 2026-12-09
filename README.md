@@ -81,12 +81,15 @@ StaticSceneryPloppables/           C# 模组（net48, ECS）
   SspModInfoSection.cs             信息面板「用户创作内容」卡
   Tools/SceneryPlacementTool.cs    放置工具（直接放剥离建筑）
   Localization/LocaleSSP.cs        11 语言词条
+  Localization/PrefabNamePatcher.cs 建筑名称的本地化注入
 ssp-ui/                            前端（React + Gameface）
   src/mods/ssp-panel.tsx           主面板（页签/筛选/窗口化渲染/AIL 图标）
   src/mods/ssp-info-section.tsx    信息卡渲染器注册
 assets/publish/                    发布素材（缩略图等）
-docs/                              开发文档（优化清单、服务建筑接入方案等）
+docs/                              开发文档（架构总览、优化清单、服务建筑接入方案等）
 ```
+
+> 想读代码，先看 [`docs/架构总览.md`](docs/架构总览.md)：文件地图、启动时序、克隆的取舍、放置时序都有图；每个源文件开头也有 4–6 行的文件头。
 
 ## 链接 / Links
 
