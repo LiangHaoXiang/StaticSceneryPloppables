@@ -86,10 +86,25 @@ ssp-ui/                            前端（React + Gameface）
   src/mods/ssp-panel.tsx           主面板（页签/筛选/窗口化渲染/AIL 图标）
   src/mods/ssp-info-section.tsx    信息卡渲染器注册
 assets/publish/                    发布素材（缩略图等）
-docs/                              开发文档（架构总览、优化清单、服务建筑接入方案等）
+docs/                              开发文档（架构总览、优化清单）及架构图的绘图脚本
 ```
 
 > 想读代码，先看 [`docs/架构总览.md`](docs/架构总览.md)：文件地图、启动时序、克隆的取舍、放置时序都有图；每个源文件开头也有 4–6 行的文件头。
+
+## 致谢 / Credits
+
+本模组的实现参考了以下开源模组与社区文档（均为公开仓库，仅作机制与写法参考，未直接复制其代码）：
+
+| 项目 | 作者 | 本模组参考了什么 | 链接 |
+|---|---|---|---|
+| **Find It** | JadHajjar | 面板交互范式：全量建筑列表、搜索与筛选、点击即放置 | <https://github.com/JadHajjar/FindIt-CSII> |
+| **ctrlC** | jk1422 | 工具栏入口按钮的注入方式与主题取用 | <https://github.com/jk1422/ctrlC> |
+| **Move It** | Quboid | 工程结构与构建、部署布局约定（界面包与 dll 同级部署） | <https://github.com/Quboid/CS2-MoveIt> |
+| **Plop the Growables** | algernon-A | 关键结论来源：游戏允许直接放置自生长建筑，据此改走标准的创建管线 | <https://github.com/algernon-A/PlopTheGrowables> |
+| **cs2-modding-guide** | BrokeAssSoftware | 源验证手册：用游戏源码核对引擎行为的做法 | <https://github.com/BrokeAssSoftware/cs2-modding-guide> |
+| **Cities Skylines 2 Modding Guide** | ps1ke | 游戏 API 速查 | <https://ps1ke.github.io/Cities-Skylines-2-Modding-Guide/> |
+
+除游戏本身外，本模组不打包、也不依赖任何第三方模组资源。
 
 ## 链接 / Links
 
