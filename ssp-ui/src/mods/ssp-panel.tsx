@@ -31,7 +31,7 @@ interface CatalogItem {
     /** 预拼接的小写搜索串（n + rn）：搜索时不再对 2000 条逐次 toLowerCase */
     sb: string;
 }
-interface CatalogPayload { total: number; complete: boolean; items: any[]; }
+interface CatalogPayload { total: number; complete: boolean; items: any[]; compact?: boolean; }
 interface FilterState { z: string; s: string; d: string; l: number; w: number; dp: number; }
 
 const ZONE_TABS: { key: string; labelKey: string; icon: string }[] = [
@@ -94,11 +94,14 @@ const FALLBACK_EN: Record<string, string> = {
     Hint: "Click an item to place. Left-click to keep placing, right-click/Esc to exit.",
     FilterTitle: "Filters", Style: "Style", Density: "Density", Level: "Level", Width: "Width", Depth: "Depth",
     Low: "Low", Medium: "Medium", High: "High",
+    MixedHousing: "Mixed Housing", European: "European", NorthAmerican: "North American",
     FilterNote: "Applies on top of the search box; closing this panel keeps the selection.",
     LevelNote: "Levels 2 and 4 look identical to 1 and 3, so they are not listed separately.",
     Signature: "Signature",
     Education: "Education", Healthcare: "Healthcare", FireRescue: "Fire & Rescue", PoliceAdmin: "Police & Admin",
     Communications: "Communications", Transportation: "Transportation", Parks: "Parks", Garbage: "Garbage",
+    LayoutOneRow: "1 row", LayoutTwoRows: "2 rows",
+    LayoutNote: "Switch between one and two rows of buildings in the panel.",
 };
 
 type LFn = (key: string, a0?: any, a1?: any, a2?: any) => string;
@@ -124,12 +127,11 @@ function useText(): LFn {
     }, [translate]);
 }
 
-/* 网格/窗口参数（与 Find It 观感对齐：5 列 × 2 行可见，滚轮翻页） */
+/* 网格/窗口参数（与 Find It 观感对齐：5 列可见，滚轮翻页） */
 const COLS = 5;            // 每行条目数
-const VISIBLE_ROWS = 2;    // 可见行数
+const DEFAULT_ROWS = 2;    // 默认可见行数；面板底部的开关可以切成 1 行，选择由 C# 保存
 const GAP = 6;             // 条目间距（rem）
 const ROW_H = 150;         // 单行高度（rem）
-const VIEW_H = VISIBLE_ROWS * ROW_H;
 // 面板背景：接近不透明的纯色（不用 backdrop-filter，避免整块离屏合成掉帧）
 const PANEL_BG = "rgba(16,19,29,0.97)";
 const PANEL_W = 700;       // 面板宽度（rem，Find It 量级）
@@ -145,6 +147,10 @@ const persisted = {
     items: [] as CatalogItem[],
     total: 0,
     complete: false,
+    // 单行布局（面板只显示 1 行建筑）。初值取自 C# 保存的设置，随目录一起带过来；这里缓存只为重开面板零等待。
+    // compactKnown：本游戏进程里是否已经拿到过布局值（拿到或玩家切过之后，就不再用目录里带的值覆盖）
+    compact: false,
+    compactKnown: false,
 };
 
 /** 目录原始条目 → UI 条目（预拼小写搜索串，避免每次按键对 2000 条反复 toLowerCase） */
@@ -199,6 +205,55 @@ function useVanillaTextInput(): any {
         }
     }, []);
     return comp;
+}
+
+/* ---------- 原版带标签开关取用 ----------
+ * cs2/ui 没有导出开关。原版设置页用的是模块注册表里的 SwitchToggle：一段标签文字（开、关各一句）
+ * 加一条滑轨，自带点击音效。它的样式类名带哈希，也要在运行时取。
+ * 两者任一取不到（游戏更新改了路径）就退回下面的自绘开关：功能不变，只是外观略有差别。 */
+function safeGetModule(path: string, name: string): any {
+    try {
+        return getModule(path, name);
+    } catch {
+        return undefined;
+    }
+}
+const VanillaSwitch: any = safeGetModule("game-ui/common/input/toggle/switch-toggle/switch-toggle.tsx", "SwitchToggle");
+const VanillaSwitchTheme: any = safeGetModule(
+    "game-ui/common/input/toggle/switch-toggle/switch-toggle.module.scss", "classes");
+// Gameface 只把 console.error 转发到 Player.log，所以排障信息沿用 error 级别并注明「非错误」
+console.error("[SSP] info: vanilla SwitchToggle " + (VanillaSwitch && VanillaSwitchTheme ? "available" : "missing, using fallback") + " (not an error)");
+
+/** 面板底部的单行 / 双行开关：能用原版组件就用原版，否则自绘。标签直接显示当前模式。 */
+function LayoutSwitch(props: { checked: boolean; trueText: string; falseText: string; onChange: (next: boolean) => void }) {
+    const { checked, trueText, falseText, onChange } = props;
+    if (VanillaSwitch && VanillaSwitchTheme) {
+        // 原版的圆点比滑轨宽，会探出滑轨左缘 5rem。原版设置页里标签和滑轨隔着整行所以碰不到，
+        // 我们这里两者紧挨着，必须留出间距，否则圆点会压住标签的最后一个字（实测）
+        return (
+            <VanillaSwitch checked={checked} trueText={trueText} falseText={falseText} onChange={onChange}
+                style={{ columnGap: "10rem" }} />
+        );
+    }
+
+    // 自绘回退：颜色一律用实色（Gameface 首帧不渲染带 transition 的内联底色）
+    const [hover, setHover] = React.useState(false);
+    return (
+        <div
+            onMouseEnter={() => setHover(true)}
+            onMouseLeave={() => setHover(false)}
+            onClick={() => onChange(!checked)}
+            style={{ display: "flex", alignItems: "center", gap: "6rem", cursor: "pointer", opacity: hover ? 1 : 0.9 }}
+        >
+            <span style={{ color: "#f0fbff", fontSize: "10rem", whiteSpace: "nowrap" }}>{checked ? trueText : falseText}</span>
+            <div style={{ width: "28rem", height: "14rem", borderRadius: "7rem", backgroundColor: checked ? "#4bc3f1" : "#3d5064", position: "relative" }}>
+                <div style={{
+                    position: "absolute", top: "2rem", left: checked ? "16rem" : "2rem",
+                    width: "10rem", height: "10rem", borderRadius: "5rem", backgroundColor: "#f0fbff",
+                }} />
+            </div>
+        </div>
+    );
 }
 
 /* ---------- 错误边界 ----------
@@ -363,6 +418,17 @@ function PanelBody(props: {
     const [total, setTotal] = React.useState(persisted.total);
     const [complete, setComplete] = React.useState(persisted.complete);
     const [query, setQuery] = React.useState(persisted.query);
+    // 单行 / 双行布局：初值来自 C# 保存的设置（随目录一起带过来，每个游戏进程只取一次，见目录更新处），
+    // 之后以界面自己记的值为准；这里缓存只为重开面板零等待
+    const [compact, setCompact] = React.useState(persisted.compact);
+    const visibleRows = compact ? 1 : DEFAULT_ROWS;
+    const viewH = visibleRows * ROW_H;
+    const setLayout = (next: boolean) => {
+        setCompact(next);
+        persisted.compact = next;
+        persisted.compactKnown = true; // 玩家已经定了，之后不再被目录里带的值覆盖
+        (window as any).engine.trigger("ssp.setCompactLayout", next); // C# 写入用户设置并保存
+    };
 
     React.useEffect(() => {
         const engine = (window as any).engine;
@@ -380,6 +446,15 @@ function PanelBody(props: {
                 persisted.items = list;
                 persisted.total = data?.total ?? list.length;
                 persisted.complete = done;
+                // 布局偏好的初值随目录一起带过来，每个游戏进程只取这一次，之后以界面自己记的值为准。
+                // 不能每次都取：值绑定在订阅时发回的是它上次推送时缓存的旧数据，并不会让 C# 重新取值
+                // （反编译 GetterValueBinding 证实）。目录建完就不再变，重放旧值无妨；但布局切换之后
+                // 缓存里还是旧值，每次都取的话重开面板就会被拨回双行。
+                if (!persisted.compactKnown && typeof data?.compact === "boolean") {
+                    persisted.compact = data.compact;
+                    persisted.compactKnown = true;
+                    setCompact(data.compact);
+                }
                 if (done) stop();
             } catch (e) {
                 console.error("[SSP] catalog parse failed: " + e);
@@ -477,10 +552,10 @@ function PanelBody(props: {
         () => items.filter((it) => matchesFilter(it, filter, needle)),
         [items, filter, needle]);
 
-    // ★ 窗口化渲染（Find It 同款）：DOM 里永远只有 2 行可见 + 1 行缓冲
+    // ★ 窗口化渲染（Find It 同款）：DOM 里永远只有可见的 1–2 行 + 1 行缓冲
     const rows = React.useMemo(() => chunk(visible, COLS), [visible]);
     const totalRows = rows.length;
-    const maxScroll = Math.max(0, totalRows - VISIBLE_ROWS);
+    const maxScroll = Math.max(0, totalRows - visibleRows);
     const [scrollIndex, setScrollIndex] = React.useState(0);
     // 页签/筛选/搜索变化 → 回到顶部
     React.useEffect(() => { setScrollIndex(0); }, [filter.z, filter.s, filter.d, filter.l, filter.w, filter.dp, query]);
@@ -489,14 +564,14 @@ function PanelBody(props: {
     }, [maxScroll]);
 
     const firstRow = Math.max(0, Math.min(Math.floor(scrollIndex), maxScroll));
-    const windowRows = rows.slice(firstRow, firstRow + VISIBLE_ROWS + 1);
+    const windowRows = rows.slice(firstRow, firstRow + visibleRows + 1);
     // 只把窗口内条目交给 AIL 调度；key 用原建筑名，换存档/换页都不会错图或重加载
     const visibleTargets = rows
-        .slice(firstRow, firstRow + VISIBLE_ROWS)
+        .slice(firstRow, firstRow + visibleRows)
         .flat()
         .map((it) => ({ i: it.i, key: it.rn }));
     const bufferTargets = rows
-        .slice(firstRow + VISIBLE_ROWS, firstRow + VISIBLE_ROWS + 1)
+        .slice(firstRow + visibleRows, firstRow + visibleRows + 1)
         .flat()
         .map((it) => ({ i: it.i, key: it.rn }));
     const ailIcons = useOptionalAilIcons(visibleTargets, bufferTargets);
@@ -507,10 +582,11 @@ function PanelBody(props: {
     };
 
     // 自绘滚动条（Gameface 里原生滚动条不可控，Find It 也是自绘）
-    const thumbH = totalRows <= VISIBLE_ROWS
-        ? VIEW_H
-        : Math.max(28, Math.round((VIEW_H * VISIBLE_ROWS) / totalRows));
-    const trackSpace = Math.max(1, VIEW_H - thumbH);
+    // 滑块高度 = 轨道高度 × 可见行数 / 总行数；总行数不超过可见行数时占满整条轨道
+    const thumbH = totalRows <= visibleRows
+        ? viewH
+        : Math.max(28, Math.round((viewH * visibleRows) / totalRows));
+    const trackSpace = Math.max(1, viewH - thumbH);
     const thumbTop = maxScroll <= 0 ? 0 : Math.round((scrollIndex / maxScroll) * trackSpace);
     const trackRef = React.useRef<any>(null);
 
@@ -522,7 +598,7 @@ function PanelBody(props: {
     const onThumbDown = (e: any) => {
         const rect = trackRef.current?.getBoundingClientRect();
         if (!rect) return;
-        const scale = rect.height / VIEW_H || 1; // rem → px
+        const scale = rect.height / viewH || 1; // rem → px
         dragRef.current = {
             y0: e.clientY,
             s0: scrollIndex,
@@ -590,7 +666,7 @@ function PanelBody(props: {
                 <div style={{ display: "flex", gap: "6rem", width: "100%" }}>
                     <div
                         onWheel={(e: any) => { scroll((e?.deltaY ?? 0) > 0 ? 1 : -1); e.stopPropagation?.(); }}
-                        style={{ height: `${VIEW_H}rem`, width: `${GRID_W}rem`, overflow: "hidden", position: "relative" }}
+                        style={{ height: `${viewH}rem`, width: `${GRID_W}rem`, overflow: "hidden", position: "relative" }}
                     >
                         <div style={{ position: "absolute", left: 0, right: 0, top: `${offsetY}rem` }}>
                             {windowRows.map((row, ri) => (
@@ -614,10 +690,10 @@ function PanelBody(props: {
                             if (wasDragRef.current) return; // 拖完松手不触发点击跳页
                             const rect = trackRef.current?.getBoundingClientRect();
                             if (!rect) return;
-                            scroll(e.clientY < rect.y + thumbTop ? -VISIBLE_ROWS : VISIBLE_ROWS);
+                            scroll(e.clientY < rect.y + thumbTop ? -visibleRows : visibleRows);
                         }}
                         style={{
-                            width: "8rem", height: `${VIEW_H}rem`, borderRadius: "4rem",
+                            width: "8rem", height: `${viewH}rem`, borderRadius: "4rem",
                             backgroundColor: "rgba(240,251,255,0.10)", position: "relative", flex: "0 0 auto",
                         }}
                     >
@@ -640,9 +716,17 @@ function PanelBody(props: {
                 </div>
 
                 <div style={{ color: "#7d9bb5", fontSize: "10rem" }}>
-                    {L("Rows", Math.min(totalRows, firstRow + 1), Math.min(totalRows, firstRow + VISIBLE_ROWS), totalRows)}
+                    {L("Rows", Math.min(totalRows, firstRow + 1), Math.min(totalRows, firstRow + visibleRows), totalRows)}
                 </div>
-                <div style={{ color: "#7d9bb5", fontSize: "10rem" }}>{L("Hint")}</div>
+                {/* 左：操作提示；右：单行 / 双行开关，悬停有说明 */}
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12rem" }}>
+                    <div style={{ color: "#7d9bb5", fontSize: "10rem", flex: 1, minWidth: 0 }}>{L("Hint")}</div>
+                    <Tooltip tooltip={L("LayoutNote")}>
+                        <div style={{ flex: "0 0 auto" }}>
+                            <LayoutSwitch checked={compact} trueText={L("LayoutOneRow")} falseText={L("LayoutTwoRows")} onChange={setLayout} />
+                        </div>
+                    </Tooltip>
+                </div>
             </div>
         </div>
     );

@@ -45,6 +45,7 @@ namespace StaticSceneryPloppables.Localization
             "LevelNote", "Signature",
             "Education", "Healthcare", "FireRescue", "PoliceAdmin",
             "Communications", "Transportation", "Parks", "Garbage",
+            "LayoutOneRow", "LayoutTwoRows", "LayoutNote",
         };
 
         /// <summary>
@@ -92,6 +93,9 @@ namespace StaticSceneryPloppables.Localization
                 "Transportation",
                 "Parks",
                 "Garbage",
+                "1 row",
+                "2 rows",
+                "Switch between one and two rows of buildings in the panel.",
                                                                                                                             },
             [Lang.ZH_HANS] = new[]
             {
@@ -131,6 +135,9 @@ namespace StaticSceneryPloppables.Localization
                 "交通运输",
                 "公园",
                 "垃圾回收",
+                "单行",
+                "双行",
+                "切换面板显示一行还是两行建筑。",
                                                                                                                             },
             [Lang.ZH_HANT] = new[]
             {
@@ -170,6 +177,9 @@ namespace StaticSceneryPloppables.Localization
                 "交通運輸",
                 "公園",
                 "垃圾回收",
+                "單行",
+                "雙行",
+                "切換面板顯示一行還是兩行建築。",
                                                                                             },
             [Lang.DE] = new[]
             {
@@ -209,6 +219,9 @@ namespace StaticSceneryPloppables.Localization
                 "Verkehr",
                 "Parks",
                 "Müllentsorgung",
+                "1 Zeile",
+                "2 Zeilen",
+                "Im Panel zwischen einer und zwei Zeilen wechseln.",
                                                                                                                             },
             [Lang.FR] = new[]
             {
@@ -248,6 +261,9 @@ namespace StaticSceneryPloppables.Localization
                 "Transports",
                 "Parcs",
                 "Déchets",
+                "1 ligne",
+                "2 lignes",
+                "Choisir entre une ou deux lignes de bâtiments dans le panneau.",
                                                                                                                             },
             [Lang.ES] = new[]
             {
@@ -287,6 +303,9 @@ namespace StaticSceneryPloppables.Localization
                 "Transporte",
                 "Parques",
                 "Residuos",
+                "1 fila",
+                "2 filas",
+                "Alternar entre una o dos filas de edificios en el panel.",
                                                                                                                             },
             [Lang.PT_BR] = new[]
             {
@@ -326,6 +345,9 @@ namespace StaticSceneryPloppables.Localization
                 "Transporte",
                 "Parques",
                 "Lixo",
+                "1 linha",
+                "2 linhas",
+                "Alternar entre uma ou duas linhas de construções no painel.",
                                                                                                                             },
             [Lang.RU] = new[]
             {
@@ -365,6 +387,9 @@ namespace StaticSceneryPloppables.Localization
                 "Транспорт",
                 "Парки",
                 "Мусор",
+                "1 строка",
+                "2 строки",
+                "Переключение между одним и двумя рядами зданий в панели.",
                                                                                                                             },
             [Lang.PL] = new[]
             {
@@ -404,6 +429,9 @@ namespace StaticSceneryPloppables.Localization
                 "Transport",
                 "Parki",
                 "Odpady",
+                "1 wiersz",
+                "2 wiersze",
+                "Przełącz między jednym a dwoma wierszami budynków w panelu.",
                                                                                                                             },
             [Lang.JA] = new[]
             {
@@ -443,6 +471,9 @@ namespace StaticSceneryPloppables.Localization
                 "交通",
                 "公園",
                 "ゴミ",
+                "1行",
+                "2行",
+                "パネルの建物の表示を1行と2行で切り替えます。",
                                                                                                                             },
             [Lang.KO] = new[]
             {
@@ -482,6 +513,9 @@ namespace StaticSceneryPloppables.Localization
                 "교통",
                 "공원",
                 "쓰레기",
+                "1줄",
+                "2줄",
+                "패널에 건물을 한 줄 또는 두 줄로 표시하도록 전환합니다.",
                                                                                                                             },
         };
 

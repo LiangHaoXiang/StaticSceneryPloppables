@@ -1,4 +1,4 @@
-// C# 与前端之间的桥。职责：把目录一次性推给面板，并把前端的「选条目 / 退工具 / 查图标」转成 C# 动作。
+// C# 与前端之间的桥。职责：把目录一次性推给面板，并把前端的「选条目 / 退工具 / 查图标 / 切布局」转成 C# 动作。
 // 位置：上游读 GrowableVariantSystem 的目录，下游驱动 Tools/SceneryPlacementTool；每帧 OnUpdate 监听工具的启用与取消。
 // 注意：Esc 是「先退工具、第二次再关面板」的两段式，靠这里的抑制位实现，别改成「工具一停就关面板」；
 //   目录只在构建完成后推送一次，搜索和筛选全在前端完成，不要在这里新加查询接口。
@@ -22,6 +22,8 @@ namespace StaticSceneryPloppables
     /// + 放置工具激活状态（ssp.toolActive，Esc 两段式第一段的判断依据）。
     /// 目录只推送一次，搜索/筛选/排序全部在前端完成——打字不触发任何 C# 计算。
     /// 绑定协议：GetterValueBinding 推送事件名为 &lt;name&gt;.update，JS 需先 trigger &lt;name&gt;.subscribe。
+    /// 注意：界面订阅时发回的是绑定**缓存的值**，只有上次 Update() 时没有订阅者才会重新取值；
+    /// C# 里的值变了必须调用 Update() 才会推送并刷新缓存，否则界面重开面板时拿到的还是旧值（布局开关踩过）。
     /// </summary>
     public partial class SceneryPloppableUISystem : UISystemBase
     {
@@ -57,6 +59,8 @@ namespace StaticSceneryPloppables
             AddBinding(new TriggerBinding<string>("ssp", "requestOptionalIcon", RequestOptionalIcon));
             // 面板挂载/卸载上报：面板关闭时不再推送 uievent（否则 UI 侧没有 handler，会刷 WARN）
             AddBinding(new TriggerBinding<bool>("ssp", "panelVisible", visible => { m_PanelVisible = visible; }));
+            // 面板布局切换（单行 / 双行）：写入用户设置并立即保存，下次进游戏保持
+            AddBinding(new TriggerBinding<bool>("ssp", "setCompactLayout", SetCompactLayout));
             // 放置工具激活状态（Esc 两段式第一段的判断依据）：前端 Back 据此决定先退工具还是关面板
             m_ToolActiveBinding = new GetterValueBinding<bool>("ssp", "toolActive", () => m_Tool != null && m_Tool.IsPlacementActive);
             AddBinding(m_ToolActiveBinding);
@@ -211,13 +215,41 @@ namespace StaticSceneryPloppables
             }
         }
 
-        /// <summary>整份目录序列化（构建完成后只调用一次；字段已在构建期转义）。</summary>
+        /// <summary>
+        /// 响应面板的单行 / 双行切换：写入用户设置并立即保存（游戏负责落到用户数据目录的
+        /// StaticSceneryPloppables.coc，与存档无关）。当前值随目录 JSON 一起带给界面，见 BuildCatalogJson。
+        /// </summary>
+        private void SetCompactLayout(bool compact)
+        {
+            SspSettings settings = Mod.Settings;
+            if (settings == null || settings.CompactLayout == compact)
+            {
+                return;
+            }
+
+            settings.CompactLayout = compact;
+            try
+            {
+                settings.ApplyAndSave();
+            }
+            catch (Exception e)
+            {
+                // ApplyAndSave 是 async void：这里只接得到同步抛出的异常，之后的保存失败只会出现在游戏日志里
+                Mod.log.Warn($"[SSP] save panel layout failed: {e.GetType().Name} {e.Message}");
+            }
+
+            Mod.log.Info($"[SSP] panel layout set to {(compact ? "1" : "2")} row(s), saved");
+        }
+
+        /// <summary>整份目录序列化（界面每次订阅时求值；字段已在构建期转义）。</summary>
         private string BuildCatalogJson()
         {
             var catalog = GrowableVariantSystem.Catalog;
             var sb = new StringBuilder(256 * 1024);
             sb.Append("{\"total\":").Append(catalog.Count)
               .Append(",\"complete\":").Append(GrowableVariantSystem.BuildComplete ? "true" : "false")
+              // 布局偏好随目录一起带给界面：界面拿到目录时它已经就绪，面板不会先高后矮地跳一下
+              .Append(",\"compact\":").Append(Mod.Settings != null && Mod.Settings.CompactLayout ? "true" : "false")
               .Append(",\"items\":[");
 
             for (int i = 0; i < catalog.Count; i++)
