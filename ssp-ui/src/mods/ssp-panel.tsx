@@ -102,6 +102,7 @@ const FALLBACK_EN: Record<string, string> = {
     Communications: "Communications", Transportation: "Transportation", Parks: "Parks", Garbage: "Garbage",
     LayoutOneRow: "1 row", LayoutTwoRows: "2 rows",
     LayoutNote: "Switch between one and two rows of buildings in the panel.",
+    SearchShort: "Search",
 };
 
 type LFn = (key: string, a0?: any, a1?: any, a2?: any) => string;
@@ -138,6 +139,19 @@ const PANEL_W = 700;       // 面板宽度（rem，Find It 量级）
 const GRID_W = PANEL_W - 20 - 14; // 去掉内边距 20 与滚动条 8+间距 6
 // 固定格子宽度：最后一行不足 5 个时也不允许被拉宽（保持与文本换行格子同样大小）
 const TILE_W = (GRID_W - (COLS - 1) * GAP) / COLS;
+// 搜索框宽度：约两个条目那么宽（用户定的），不占满整行
+const SEARCH_W = 2 * TILE_W + GAP;
+
+/* 搜索框的紧凑尺寸（原版 TextInput 和自绘回退共用）。
+ * 尺寸照原版编辑器搜索框的规格：字号 fontSizeS（14rem）、行高 1.25 倍、上下内边距 4rem，整体约 27rem 高，
+ * 比浏览器默认的输入框矮三分之一左右；配色沿用面板原来的输入框颜色。
+ * 不直接套原版那个样式类，是因为它聚焦时的边框是编辑器界面的黄绿色，放进这个蓝色调的面板会突兀。 */
+const SEARCH_INPUT_STYLE: React.CSSProperties = {
+    width: "100%", boxSizing: "border-box", flex: 1, minWidth: 0,
+    fontSize: "var(--fontSizeS)", lineHeight: 1.25, padding: "4rem 8rem",
+    color: "#f0fbff", backgroundColor: "#141b22", border: "1rem solid #3d5064",
+    borderRadius: "3rem", outline: "none",
+};
 
 /* ---------- 模块级持久状态：面板关闭重开不丢（搜索词 + 筛选 + 整份目录缓存） ---------- */
 const persisted = {
@@ -530,18 +544,15 @@ function PanelBody(props: {
         persisted.query = q;
     };
 
+    // 搜索框用紧凑尺寸：它和「匹配 N / 共 M 个建筑」那行小字排在同一行，高度要协调，文字又必须完整可见
     const inputEl = TextInput ? (
-        <TextInput value={query} onChange={onChange} placeholder={L("Search")} />
+        <TextInput value={query} onChange={onChange} placeholder={L("Search")} style={SEARCH_INPUT_STYLE} />
     ) : (
         <input
             value={query}
             onChange={(e: any) => onChange(e.currentTarget.value)}
             placeholder={L("Search")}
-            style={{
-                width: "100%", boxSizing: "border-box", padding: "8rem 12rem", fontSize: "13rem",
-                color: "#f0fbff", backgroundColor: "#141b22", border: "1rem solid #3d5064",
-                borderRadius: "4rem", outline: "none",
-            }}
+            style={SEARCH_INPUT_STYLE}
         />
     );
 
@@ -639,28 +650,40 @@ function PanelBody(props: {
                 display: "flex", alignItems: "center", justifyContent: "space-between",
                 padding: "8rem 12rem", backgroundColor: "rgba(19,25,36,0.95)",
             }}>
-                <span style={{ fontSize: "14rem", fontWeight: 600, color: "#4bc3f1" }}>{L("Title")}</span>
+                {/* 操作提示挂在标题上：鼠标悬停标题时显示（面板里不再单独占一行） */}
+                <Tooltip tooltip={L("Hint")}>
+                    <span style={{ fontSize: "14rem", fontWeight: 600, color: "#4bc3f1" }}>{L("Title")}</span>
+                </Tooltip>
                 <PanelClose onClose={props.onClose} />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "8rem", padding: "10rem" }}>
+                {/* 类型页签（图标形式：原版分区/服务图标，悬停 Tooltip 显示原名）+ 同一行右端的筛选按钮。
+                    搜索框在下面「匹配…」那一行的右端（用户定的布局） */}
                 <div style={{ display: "flex", gap: "8rem", alignItems: "center" }}>
-                    <div style={{ flex: 1 }}>{inputEl}</div>
+                    <div style={{ display: "flex", gap: "6rem", flexWrap: "wrap", flex: 1, minWidth: 0 }}>
+                        {ZONE_TABS.map((t) => (
+                            <IconTab key={t.key} icon={t.icon} label={L(t.labelKey)} active={filter.z === t.key}
+                                onClick={() => props.onFilterChange({ ...filter, z: t.key })} />
+                        ))}
+                    </div>
                     <Chip label={filterActive ? L("FiltersActive") : L("Filters")} active={props.showFilter}
                         onClick={props.onToggleFilter} />
                 </div>
 
-                {/* 类型页签：图标形式（原版分区/服务图标），悬停 Tooltip 显示原名 */}
-                <div style={{ display: "flex", gap: "6rem", flexWrap: "wrap" }}>
-                    {ZONE_TABS.map((t) => (
-                        <IconTab key={t.key} icon={t.icon} label={L(t.labelKey)} active={filter.z === t.key}
-                            onClick={() => props.onFilterChange({ ...filter, z: t.key })} />
-                    ))}
-                </div>
-
-                <div style={{ color: "#7d9bb5", fontSize: "11rem" }}>
-                    {complete
-                        ? L("Matched", visible.length, items.length)
-                        : L("Catalog", total)}
+                {/* 左：「搜索」标签 + 搜索框——标签的左边缘与上方第一个页签图标对齐，搜索框跟在标签右边（相对位置不变）；
+                    右：「匹配 N / 共 M 个建筑」（右边缘与上方筛选按钮对齐）。用户定的布局。
+                    靠右必须用整行的「两端对齐」来实现：Gameface 不支持用自动外边距把子项推到一侧（实测）。
+                    用文字标签而不是放大镜图标：游戏的图标库里没有搜索图标，原版搜索框也只靠占位文字提示 */}
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12rem" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8rem", flex: "0 0 auto" }}>
+                        <span style={{ color: "#f0fbff", fontSize: "var(--fontSizeS)", whiteSpace: "nowrap" }}>{L("SearchShort")}</span>
+                        <div style={{ width: `${SEARCH_W}rem`, flex: "0 0 auto" }}>{inputEl}</div>
+                    </div>
+                    <div style={{ color: "#7d9bb5", fontSize: "11rem", flex: "0 0 auto", whiteSpace: "nowrap" }}>
+                        {complete
+                            ? L("Matched", visible.length, items.length)
+                            : L("Catalog", total)}
+                    </div>
                 </div>
 
                 <div style={{ display: "flex", gap: "6rem", width: "100%" }}>
@@ -715,12 +738,12 @@ function PanelBody(props: {
                     )}
                 </div>
 
-                <div style={{ color: "#7d9bb5", fontSize: "10rem" }}>
-                    {L("Rows", Math.min(totalRows, firstRow + 1), Math.min(totalRows, firstRow + visibleRows), totalRows)}
-                </div>
-                {/* 左：操作提示；右：单行 / 双行开关，悬停有说明 */}
+                {/* 左：翻页提示；右：单行 / 双行开关，悬停有说明。
+                    操作提示不在这里单独占一行（面板要尽量矮）：悬停面板标题时以 tooltip 显示，见标题栏 */}
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12rem" }}>
-                    <div style={{ color: "#7d9bb5", fontSize: "10rem", flex: 1, minWidth: 0 }}>{L("Hint")}</div>
+                    <div style={{ color: "#7d9bb5", fontSize: "10rem", flex: 1, minWidth: 0 }}>
+                        {L("Rows", Math.min(totalRows, firstRow + 1), Math.min(totalRows, firstRow + visibleRows), totalRows)}
+                    </div>
                     <Tooltip tooltip={L("LayoutNote")}>
                         <div style={{ flex: "0 0 auto" }}>
                             <LayoutSwitch checked={compact} trueText={L("LayoutOneRow")} falseText={L("LayoutTwoRows")} onChange={setLayout} />
