@@ -12,3 +12,7 @@ dist/
 
 # 本机环境记录（含机器路径，不入库）
 LOCAL.md
+
+# 宣传图的原始截图（体积大；发布用的是同名的 .jpg）。封面 thumbnail.png 仍然入库
+assets/publish/*.png
+!assets/publish/thumbnail.png
