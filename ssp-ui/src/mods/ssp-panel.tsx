@@ -91,7 +91,7 @@ const FALLBACK_EN: Record<string, string> = {
     Matched: "Matched {0} / {1} buildings",
     Catalog: "Building catalog… {0} so far",
     Rows: "Scroll to browse (rows {0}-{1} of {2})",
-    Hint: "Click an item to place. Left-click to keep placing, right-click/Esc to exit.",
+    Hint: "Click an item to place. Left-click to keep placing, Esc to exit.",
     FilterTitle: "Filters", Style: "Style", Density: "Density", Level: "Level", Width: "Width", Depth: "Depth",
     Low: "Low", Medium: "Medium", High: "High",
     MixedHousing: "Mixed Housing", European: "European", NorthAmerican: "North American",

@@ -68,7 +68,7 @@ namespace StaticSceneryPloppables
             {
                 var tool = World.GetExistingSystemManaged<SceneryPlacementTool>();
                 // 前端主动取消（Esc 第一段）：抑制随之而来的 closePanel 推送，面板保持打开；
-                // 仅在工具确实激活时置位，避免残留标志吞掉后续右键取消的关面板事件
+                // 仅在工具确实激活时置位，避免残留标志吞掉之后切换工具时的关面板事件
                 if (tool != null && tool.IsPlacementActive)
                 {
                     m_SuppressClosePanel = true;
@@ -87,7 +87,8 @@ namespace StaticSceneryPloppables
                 Mod.log.Warn($"[SSP] catalog pushed to UI: {GrowableVariantSystem.Catalog.Count} entries");
             }
 
-            // 工具取消（Esc/右键/切换到别的工具）→ 推 closePanel，面板随之关闭
+            // 放置工具被取消后的处理，见下。注意：放置时右键是「旋转建筑」而不是取消——原版 ObjectToolSystem
+            // 在创建模式下把副键改绑成 Rotate Object，并关掉了鼠标取消（1.7.0 源码）；退出放置靠 Esc 或切到别的工具
             if (m_Tool == null)
             {
                 m_Tool = World.GetExistingSystemManaged<SceneryPlacementTool>();
@@ -104,7 +105,7 @@ namespace StaticSceneryPloppables
                 }
                 else
                 {
-                    // 右键取消 / 切到其它工具等被动停用 → 关面板（维持原有行为）
+                    // 切到别的工具等被动停用（不是 Esc 第一段）→ 关面板
                     Tools.SceneryPlacementTool.PendingUIEvent = "closePanel";
                 }
             }

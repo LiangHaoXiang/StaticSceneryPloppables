@@ -201,7 +201,7 @@ def fig_module_map():
     y = 160
     for name, note in [
         ("catalog", "整份目录；构建完成后只推一次"),
-        ("uievent", "关面板（右键或切到别的工具时）"),
+        ("uievent", "关面板（切到别的工具时）"),
         ("toolActive", "放置工具是否激活（Esc 判断用）"),
         ("optionalIconResult", "某一个条目的图标地址"),
     ]:
@@ -370,8 +370,9 @@ def fig_placement():
         c.dashed(40, y[0], 1360, y[0], LINE, 1.5)
         c.text(40, y[0] + 10, "结束放置的三种方式", 15, TEXT, True)
         y[0] += 46
-        # 右键和「切到别的工具」是游戏里的操作，直接让工具停用，面板并不参与（只有 Esc 才由面板自己处理）
-        msg(P, T, "右键，或切到别的工具")
+        # 「切到别的工具」是游戏里的操作，直接让工具停用，面板并不参与（Esc 才由面板自己处理）。
+        # 右键不在这里：放置时右键是旋转建筑，不会让工具停用
+        msg(P, T, "切到别的工具")
         msg(T, B, "工具停用（桥在每帧更新时发现）", MUTED, dashed=True)
         msg(B, U, "ssp.uievent：关面板", TO_UI)
         y[0] += 2
