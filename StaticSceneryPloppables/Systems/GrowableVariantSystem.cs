@@ -43,6 +43,7 @@ namespace StaticSceneryPloppables.Systems
         };
 
         private const int BatchSize = 40;        // 每帧最多处理的建筑数
+        private const int ProgressPushEvery = 250; // 构建期间每新增这么多条，界面桥就推一次阶段性目录（面板上的进度才会动）
         private const double FrameBudgetMs = 3;  // 每帧在该系统上最多花的时间（ms）
 
         /// <summary>目录条目：UI 面板搜索/筛选/展示/选择所需信息。</summary>
@@ -75,6 +76,9 @@ namespace StaticSceneryPloppables.Systems
         /// <summary>剥离版 prefab 名 → 原版 prefab 的 titleId（用于补 Assets.NAME 词条，切换语言时可重新解析）。</summary>
         public static readonly Dictionary<string, string> PrefabTitleIds = new Dictionary<string, string>();
         public static bool BuildComplete { get; private set; }
+
+        /// <summary>构建进度版本号：目录每新增 <see cref="ProgressPushEvery"/> 条升一次。界面桥据此决定要不要推阶段性目录。</summary>
+        public static int BuildVersion { get; private set; }
         public static int TotalCandidates { get; private set; }
 
         private EntityQuery m_PrefabQuery;
@@ -141,6 +145,14 @@ namespace StaticSceneryPloppables.Systems
                 {
                     break;
                 }
+            }
+
+            // 构建期间每新增 250 条升一次版本号。界面轮询重新订阅时拿到的是绑定缓存的旧值，
+            // 不这么做的话面板上的「已 N 条」会停在第一次拿到的数字上，直到建完才跳到最终值
+            int buildVersion = Catalog.Count / ProgressPushEvery;
+            if (buildVersion != BuildVersion)
+            {
+                BuildVersion = buildVersion;
             }
 
             if (m_Pending.Count == 0)

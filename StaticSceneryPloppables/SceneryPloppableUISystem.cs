@@ -1,7 +1,7 @@
 // C# 与前端之间的桥。职责：把目录一次性推给面板，并把前端的「选条目 / 退工具 / 查图标 / 切布局」转成 C# 动作。
 // 位置：上游读 GrowableVariantSystem 的目录，下游驱动 Tools/SceneryPlacementTool；每帧 OnUpdate 监听工具的启用与取消。
 // 注意：Esc 是「先退工具、第二次再关面板」的两段式，靠这里的抑制位实现，别改成「工具一停就关面板」；
-//   目录只在构建完成后推送一次，搜索和筛选全在前端完成，不要在这里新加查询接口。
+//   目录建完就不再变，之后不再推送；搜索和筛选全在前端完成，不要在这里新加查询接口。
 // 相关：Systems/GrowableVariantSystem.cs、Tools/SceneryPlacementTool.cs、ssp-ui/src/mods/ssp-panel.tsx、
 //   ssp-ui/src/mods/optional-ail-icons.ts。
 
@@ -17,10 +17,11 @@ using StaticSceneryPloppables.Tools;
 namespace StaticSceneryPloppables
 {
     /// <summary>
-    /// Gameface 桥：**一次性推送整份目录**（ssp.catalog）+ 选择放置（ssp.select）+ 工具取消事件（ssp.uievent）
+    /// Gameface 桥：**推送整份目录**（ssp.catalog：构建期间面板开着时每新增一批推一次阶段性目录，建完推最终版，之后不再推）
+    /// + 选择放置（ssp.select）+ 工具取消事件（ssp.uievent）
     /// + 按需图标查询（ssp.requestOptionalIcon → ssp.optionalIconResult，仅当前可见窗口条目；配合可选的 Asset Icon Library）
     /// + 放置工具激活状态（ssp.toolActive，Esc 两段式第一段的判断依据）。
-    /// 目录只推送一次，搜索/筛选/排序全部在前端完成——打字不触发任何 C# 计算。
+    /// 目录建完后不再变；搜索/筛选/排序全部在前端完成——打字不触发任何 C# 计算。
     /// 绑定协议：GetterValueBinding 推送事件名为 &lt;name&gt;.update，JS 需先 trigger &lt;name&gt;.subscribe。
     /// 注意：界面订阅时发回的是绑定**缓存的值**，只有上次 Update() 时没有订阅者才会重新取值；
     /// C# 里的值变了必须调用 Update() 才会推送并刷新缓存，否则界面重开面板时拿到的还是旧值（布局开关踩过）。
@@ -33,6 +34,7 @@ namespace StaticSceneryPloppables
         private GetterValueBinding<bool> m_ToolActiveBinding;
         private string m_OptionalIconResult = string.Empty;
         private bool m_CatalogPushed;
+        private int m_BuildVersionPushed;
         private string m_PushedEvent = string.Empty;
         private bool m_PanelVisible;
         private SceneryPlacementTool m_Tool;
@@ -79,7 +81,16 @@ namespace StaticSceneryPloppables
 
         protected override void OnUpdate()
         {
-            // 目录构建完成 → 一次性推送（此前前端订阅会拿到 complete=false 并自行重试）
+            // 目录还在构建、面板又开着：目录每新增一批就推一次阶段性目录，面板上的「已 N 条」才会往前走。
+            // 面板没开时不推（没有订阅者）；之后打开时这里会补推，首次打开则由订阅直接取到当前值
+            if (!GrowableVariantSystem.BuildComplete && m_PanelVisible
+                && GrowableVariantSystem.BuildVersion != m_BuildVersionPushed)
+            {
+                m_BuildVersionPushed = GrowableVariantSystem.BuildVersion;
+                m_CatalogBinding.Update();
+            }
+
+            // 目录构建完成 → 推送最终版（此前前端订阅会拿到 complete=false 并自行重试）
             if (!m_CatalogPushed && GrowableVariantSystem.BuildComplete)
             {
                 m_CatalogPushed = true;

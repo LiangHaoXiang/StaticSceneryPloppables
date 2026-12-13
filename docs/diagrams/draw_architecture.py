@@ -200,7 +200,7 @@ def fig_module_map():
     c.text(mx, 138, "C# 推给界面：C# 更新绑定的值，界面收到事件", 11.5, MUTED)
     y = 160
     for name, note in [
-        ("catalog", "整份目录；构建完成后只推一次"),
+        ("catalog", "目录；构建中分批推，建完推最终版"),
         ("uievent", "关面板（切到别的工具时）"),
         ("toolActive", "放置工具是否激活（Esc 判断用）"),
         ("optionalIconResult", "某一个条目的图标地址"),
