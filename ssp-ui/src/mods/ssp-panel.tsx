@@ -245,8 +245,12 @@ function LayoutSwitch(props: { checked: boolean; trueText: string; falseText: st
         // 原版的圆点比滑轨宽，会探出滑轨左缘 5rem。原版设置页里标签和滑轨隔着整行所以碰不到，
         // 我们这里两者紧挨着，必须留出间距，否则圆点会压住标签的最后一个字（实测）
         return (
-            <VanillaSwitch checked={checked} trueText={trueText} falseText={falseText} onChange={onChange}
-                style={{ columnGap: "10rem" }} />
+            // 关着时的滑轨底色取自原版的 --commonBlack（纯黑），放在本面板的深色底上几乎看不见、只剩白色圆点（用户实测）。
+            // 在外层把这个变量换成面板通用的深灰蓝：这个组件里只有滑轨用到它，圆点和标签不受影响
+            <div style={{ "--commonBlack": "#3d5064" } as React.CSSProperties & Record<string, string>}>
+                <VanillaSwitch checked={checked} trueText={trueText} falseText={falseText} onChange={onChange}
+                    style={{ columnGap: "10rem" }} />
+            </div>
         );
     }
 
