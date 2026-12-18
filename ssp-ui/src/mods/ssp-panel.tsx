@@ -103,6 +103,7 @@ const FALLBACK_EN: Record<string, string> = {
     LayoutOneRow: "1 row", LayoutTwoRows: "2 rows",
     LayoutNote: "Switch between one and two rows of buildings in the panel.",
     SearchShort: "Search",
+    LocateHint: "{0} placed on the map. Click to locate the next one.",
 };
 
 type LFn = (key: string, a0?: any, a1?: any, a2?: any) => string;
@@ -165,6 +166,9 @@ const persisted = {
     // compactKnown：本游戏进程里是否已经拿到过布局值（拿到或玩家切过之后，就不再用目录里带的值覆盖）
     compact: false,
     compactKnown: false,
+    // 每种建筑已放置了多少（目录下标 → 数量），决定条目左上角的定位按钮显不显示。
+    // C# 在面板打开时统计并推送；这里缓存上一次的结果，只为重开面板时按钮不闪
+    placed: {} as Record<number, number>,
 };
 
 /** 目录原始条目 → UI 条目（预拼小写搜索串，避免每次按键对 2000 条反复 toLowerCase） */
@@ -358,9 +362,51 @@ function IconTab(props: { icon: string; label: string; active: boolean; onClick:
     );
 }
 
+/* 「定位」：由 C# 把镜头和选中切到这种建筑的下一个已放置实例。
+ * 定义在模块级，函数引用稳定——行组件是按引用比较属性的 */
+function triggerLocate(i: number) {
+    (window as any).engine.trigger("ssp.locate", i);
+}
+
+/* 定位按钮：贴在条目左上角，只有地图上放了这种建筑才显示。
+ * 只是 一个图标，不带底框和边框（用户要求与 Find It 一致，带底框显得不好看）。
+ * 自己画而不用原版 <Button variant="icon">：原版图标按钮在自绘面板里拿不到主题色，会渲染成近乎黑色（同关闭按钮）。
+ * 图标直接引用原版的地图标记素材（和关闭按钮引用 Media/Glyphs/Close.svg 是同一种写法），不往包里复制图标。
+ * 外面包一层 div 拦住点击冒泡，否则会连带触发条目的「进入放置」；title 置空是不让条目自带的名称提示盖住这里的功能提示 */
+function LocateButton(props: { hint: string; selected?: boolean; onClick: () => void }) {
+    const [hover, setHover] = React.useState(false);
+    return (
+        <Tooltip tooltip={props.hint}>
+            <div
+                title=""
+                onClick={(e) => { e.stopPropagation(); props.onClick(); }}
+                onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+                style={{
+                    position: "absolute", top: "3rem", left: "3rem", zIndex: 2,
+                    width: "24rem", height: "24rem", display: "flex", alignItems: "center", justifyContent: "center",
+                    cursor: "pointer",
+                }}
+            >
+                {/* 图标是原版的蓝色地图标记：放在深色条目上直接用；条目被选中时底色也是蓝色，转成白色才看得清 */}
+                <img
+                    src="Media/Game/Icons/MapMarker.svg" alt="" draggable={false}
+                    style={{
+                        width: "18rem", height: "18rem",
+                        filter: props.selected ? "brightness(0) invert(1)" : hover ? "brightness(1.5)" : "none",
+                        opacity: hover ? 1 : 0.95,
+                    }}
+                />
+            </div>
+        </Tooltip>
+    );
+}
+
 /* 行组件：memo 化，避免筛选/翻页时重渲染所有已有条目 */
-const ResultRow = React.memo(function ResultRow(props: { item: CatalogItem; ailIcon?: string; selected?: boolean; onPick: (i: number) => void }) {
-    const { item, ailIcon, selected, onPick } = props;
+const ResultRow = React.memo(function ResultRow(props: {
+    item: CatalogItem; ailIcon?: string; selected?: boolean; onPick: (i: number) => void;
+    placed?: number; hint: string; onLocate: (i: number) => void;
+}) {
+    const { item, ailIcon, selected, onPick, placed, hint, onLocate } = props;
     const [hover, setHover] = React.useState(false);
     // 有 AIL 加载成功图就显示；否则始终用本模组打包的分区图，零硬依赖。
     const candidates = React.useMemo(
@@ -376,6 +422,7 @@ const ResultRow = React.memo(function ResultRow(props: { item: CatalogItem; ailI
             onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
             onClick={() => onPick(item.i)}
             style={{
+                position: "relative", // 定位按钮贴在条目左上角
                 display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start",
                 width: "100%", height: "100%", boxSizing: "border-box",
                 padding: "6rem", borderRadius: "4rem", cursor: "pointer",
@@ -383,6 +430,7 @@ const ResultRow = React.memo(function ResultRow(props: { item: CatalogItem; ailI
                 backgroundColor: selected ? "#4bc3f1" : hover ? "rgba(75,195,241,0.18)" : "rgba(34,49,65,0.9)",
             }}
         >
+            {placed ? <LocateButton hint={hint} selected={!!selected} onClick={() => onLocate(item.i)} /> : null}
             <img
                 src={iconSrc}
                 onError={() => {
@@ -416,7 +464,9 @@ const ResultRow = React.memo(function ResultRow(props: { item: CatalogItem; ailI
 }, (a, b) => a.item.i === b.item.i && a.item.z === b.item.z && a.item.n === b.item.n
     && a.item.d === b.item.d && a.item.l === b.item.l && a.item.w === b.item.w
     && a.item.dp === b.item.dp && a.item.si === b.item.si
-    && a.ailIcon === b.ailIcon && a.selected === b.selected && a.onPick === b.onPick);
+    && a.ailIcon === b.ailIcon && a.selected === b.selected && a.onPick === b.onPick
+    // placed 决定定位按钮显不显示、hint 是它的提示文字：漏比较的话统计更新后按钮不会刷新
+    && a.placed === b.placed && a.hint === b.hint && a.onLocate === b.onLocate);
 
 /* ---------- 面板主体 ---------- */
 function PanelBody(props: {
@@ -447,6 +497,8 @@ function PanelBody(props: {
         persisted.compactKnown = true; // 玩家已经定了，之后不再被目录里带的值覆盖
         (window as any).engine.trigger("ssp.setCompactLayout", next); // C# 写入用户设置并保存
     };
+    // 每种建筑已放置了多少：初值用上次缓存的结果，重开面板时按钮不闪
+    const [placed, setPlaced] = React.useState<Record<number, number>>(persisted.placed);
 
     React.useEffect(() => {
         const engine = (window as any).engine;
@@ -491,6 +543,31 @@ function PanelBody(props: {
         }
 
         return () => { stop(); engine.off("ssp.catalog.update", onUpdate); };
+    }, []);
+
+    // 定位按钮的依据：C# 统计「每种建筑已放置了多少」后推送。订阅拿到的先是它上一次统计的缓存值（可能过时），
+    // 面板打开时 C# 会重新统计并再推一次（之后每分钟一次、放置结束补一次），所以按钮很快会按实际情况修正
+    React.useEffect(() => {
+        const engine = (window as any).engine;
+        const onUpdate = (payload: string) => {
+            try {
+                // 载荷是 JSON：[[目录下标, 数量], …]，只列有已放置建筑的条目
+                const pairs = JSON.parse(payload) as [number, number][];
+                const next: Record<number, number> = {};
+                for (const pair of pairs) {
+                    if (Array.isArray(pair)) {
+                        next[pair[0]] = pair[1];
+                    }
+                }
+                setPlaced(next);
+                persisted.placed = next;
+            } catch (e) {
+                console.error("[SSP] placed parse failed: " + e);
+            }
+        };
+        engine.on("ssp.placed.update", onUpdate);
+        engine.trigger("ssp.placed.subscribe");
+        return () => { engine.off("ssp.placed.update", onUpdate); };
     }, []);
 
     // Esc（工具取消）时由 C# 推事件关闭面板
@@ -702,7 +779,9 @@ function PanelBody(props: {
                                         <div key={it.i} style={{ width: `${TILE_W}rem`, flex: "0 0 auto" }}>
                                             <ResultRow item={it} ailIcon={ailIcons.get(it.i)}
                                                 selected={props.selected === it.i}
-                                                onPick={props.onPick} />
+                                                placed={placed[it.i]}
+                                                hint={L("LocateHint", placed[it.i] ?? 0)}
+                                                onPick={props.onPick} onLocate={triggerLocate} />
                                         </div>
                                     ))}
                                 </div>

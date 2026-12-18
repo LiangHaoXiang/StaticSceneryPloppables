@@ -47,6 +47,7 @@ namespace StaticSceneryPloppables.Localization
             "Communications", "Transportation", "Parks", "Garbage",
             "LayoutOneRow", "LayoutTwoRows", "LayoutNote",
             "SearchShort",
+            "LocateHint"
         };
 
         /// <summary>
@@ -98,6 +99,7 @@ namespace StaticSceneryPloppables.Localization
                 "2 rows",
                 "Switch between one and two rows of buildings in the panel.",
                 "Search",
+                "{0} placed on the map. Click to locate the next one."
                                                                                                                             },
             [Lang.ZH_HANS] = new[]
             {
@@ -141,6 +143,7 @@ namespace StaticSceneryPloppables.Localization
                 "双行",
                 "切换面板显示一行还是两行建筑。",
                 "搜索",
+                "地图上已放置 {0} 个，点击定位到下一栋"
                                                                                                                             },
             [Lang.ZH_HANT] = new[]
             {
@@ -184,6 +187,7 @@ namespace StaticSceneryPloppables.Localization
                 "雙行",
                 "切換面板顯示一行還是兩行建築。",
                 "搜尋",
+                "地圖上已放置 {0} 個，點擊定位到下一棟"
                                                                                             },
             [Lang.DE] = new[]
             {
@@ -227,6 +231,7 @@ namespace StaticSceneryPloppables.Localization
                 "2 Zeilen",
                 "Im Panel zwischen einer und zwei Zeilen wechseln.",
                 "Suche",
+                "{0} auf der Karte platziert. Klicken, um das nächste zu finden."
                                                                                                                             },
             [Lang.FR] = new[]
             {
@@ -270,6 +275,7 @@ namespace StaticSceneryPloppables.Localization
                 "2 lignes",
                 "Choisir entre une ou deux lignes de bâtiments dans le panneau.",
                 "Rechercher",
+                "{0} bâtiments placés sur la carte. Cliquez pour localiser le suivant."
                                                                                                                             },
             [Lang.ES] = new[]
             {
@@ -313,6 +319,7 @@ namespace StaticSceneryPloppables.Localization
                 "2 filas",
                 "Alternar entre una o dos filas de edificios en el panel.",
                 "Buscar",
+                "{0} colocados en el mapa. Haz clic para localizar el siguiente."
                                                                                                                             },
             [Lang.PT_BR] = new[]
             {
@@ -356,6 +363,7 @@ namespace StaticSceneryPloppables.Localization
                 "2 linhas",
                 "Alternar entre uma ou duas linhas de construções no painel.",
                 "Buscar",
+                "{0} colocados no mapa. Clique para localizar o próximo."
                                                                                                                             },
             [Lang.RU] = new[]
             {
@@ -399,6 +407,7 @@ namespace StaticSceneryPloppables.Localization
                 "2 строки",
                 "Переключение между одним и двумя рядами зданий в панели.",
                 "Поиск",
+                "На карте размещено: {0}. Нажмите, чтобы перейти к следующему."
                                                                                                                             },
             [Lang.PL] = new[]
             {
@@ -442,6 +451,7 @@ namespace StaticSceneryPloppables.Localization
                 "2 wiersze",
                 "Przełącz między jednym a dwoma wierszami budynków w panelu.",
                 "Szukaj",
+                "Umieszczono na mapie: {0}. Kliknij, aby przejść do następnego."
                                                                                                                             },
             [Lang.JA] = new[]
             {
@@ -485,6 +495,7 @@ namespace StaticSceneryPloppables.Localization
                 "2行",
                 "パネルの建物の表示を1行と2行で切り替えます。",
                 "検索",
+                "マップに {0} 件配置済み。クリックで次の場所へ移動"
                                                                                                                             },
             [Lang.KO] = new[]
             {
@@ -528,6 +539,7 @@ namespace StaticSceneryPloppables.Localization
                 "2줄",
                 "패널에 건물을 한 줄 또는 두 줄로 표시하도록 전환합니다.",
                 "검색",
+                "지도에 {0}개 배치됨. 클릭하면 다음 위치로 이동"
                                                                                                                             },
         };
 

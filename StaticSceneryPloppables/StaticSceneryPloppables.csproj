@@ -68,6 +68,11 @@
         <Reference Include="Unity.Mathematics">
             <Private>false</Private>
         </Reference>
+        <!-- 定位功能：已放置数量的统计放在后台作业里跑，并尽量用 Burst 编译。
+             作业接口（IJob 等）经 Unity.Entities 转发进来，不要再加 Unity.Jobs 引用：游戏目录里没有这个独立程序集，加了会报 MSB3245 -->
+        <Reference Include="Unity.Burst">
+            <Private>false</Private>
+        </Reference>
     </ItemGroup>
 
     <ItemGroup>

@@ -154,11 +154,11 @@ class Canvas:
 # ---------------------------------------------------------------- 图 1 文件地图
 def fig_module_map():
     c = Canvas(1400)
-    c.text(40, 26, "图 1　文件地图：C# 一侧、界面一侧，中间是 9 个绑定", 22, TEXT, True)
-    c.text(40, 64, "两侧都运行在游戏进程里，彼此只通过这 9 个绑定通信", 13.5, MUTED)
+    c.text(40, 26, "图 1　文件地图：C# 一侧、界面一侧，中间是 11 个绑定", 22, TEXT, True)
+    c.text(40, 64, "两侧都运行在游戏进程里，彼此只通过这 11 个绑定通信", 13.5, MUTED)
 
     def panel(x, title, items, fill, outline, note=None):
-        top, w, h = 104, 470, 600
+        top, w, h = 104, 470, 660
         c.box(x, top, w, h, "#fcfdfe", outline, r=14)
         c.text(x + 18, top + 14, title, 16, outline, True)
         y = top + 52
@@ -174,6 +174,7 @@ def fig_module_map():
         ("Mod.cs", "入口：注册系统、界面词条、信息卡，读入用户设置"),
         ("GrowableVariantSystem.cs", "目录工厂：扫描原版建筑、生成克隆、排序"),
         ("SceneryPloppableUISystem.cs", "桥：推送目录，转发界面发来的动作"),
+        ("SceneryPloppableUISystem.Locate.cs", "定位：统计每种建筑已放置多少，响应定位点击"),
         ("Tools/SceneryPlacementTool.cs", "放置工具：把克隆交给原版创建管线"),
         ("SspModInfoSection.cs", "信息面板里的模组卡：决定显不显示"),
         ("SspSettings.cs", "用户设置：单行 / 双行布局，由游戏保存"),
@@ -181,14 +182,14 @@ def fig_module_map():
     ], CS, CS_B)
     panel(890, "界面（游戏内嵌的网页界面，React）", [
         ("index.tsx", "入口：登记两处界面扩展"),
-        ("ssp-panel.tsx", "工具栏按钮、建筑面板、筛选面板"),
+        ("ssp-panel.tsx", "工具栏按钮、建筑面板、筛选面板、定位按钮"),
         ("optional-ail-icons.ts", "条目图标：可选的 Asset Icon Library 支持"),
         ("ssp-info-section.tsx", "信息面板里的模组卡：借用原版渲染器"),
     ], UI, UI_B,
         note="界面被打包成一个 .mjs 文件，和 C# 的 dll 放在同一个模组目录里，游戏启动时一起加载。")
 
     mx, mw = 540, 320
-    c.text(mx, 104, "9 个绑定", 16, TEXT, True)
+    c.text(mx, 104, "11 个绑定", 16, TEXT, True)
 
     def tag(y, name, note, color):
         c.box(mx, y, mw, 46, "#ffffff", LINE, r=8, width=1.5)
@@ -204,6 +205,7 @@ def fig_module_map():
         ("uievent", "关面板（切到别的工具时）"),
         ("toolActive", "放置工具是否激活（Esc 判断用）"),
         ("optionalIconResult", "某一个条目的图标地址"),
+        ("placed", "每种建筑已放置了多少"),
     ]:
         y = tag(y, name, note, TO_UI)
     c.text(mx, y + 12, "界面调 C#：界面发起触发，C# 执行动作", 11.5, MUTED)
@@ -214,19 +216,20 @@ def fig_module_map():
         ("panelVisible", "面板打开或关闭"),
         ("requestOptionalIcon", "查可见条目的图标"),
         ("setCompactLayout", "切换面板单行 / 双行，并保存"),
+        ("locate", "定位到下一个已放置的同类建筑"),
     ]:
         y = tag(y, name, note, TO_CS)
 
-    # 界面调 C# 的那组有 5 个标签，是整张图最高的一列；图例和底部说明框要排在它下面
-    c.arrow(40, 744, 88, 744, TO_UI, 2.5)
-    c.text(100, 736, "C# 里有新值时调用绑定的 Update()，界面收到「绑定名.update」事件", 12.5, TEXT)
-    c.arrow(40, 772, 88, 772, TO_CS, 2.5)
-    c.text(100, 764, "界面调用 engine.trigger(\"绑定名\", 参数)，C# 里对应的处理函数被执行", 12.5, TEXT)
+    # 中间那列（C# 推给界面 5 个 + 界面调 C# 6 个标签，底边约 792）比两侧的面板高；图例和底部说明框要排在它下面
+    c.arrow(40, 828, 88, 828, TO_UI, 2.5)
+    c.text(100, 820, "C# 里有新值时调用绑定的 Update()，界面收到「绑定名.update」事件", 12.5, TEXT)
+    c.arrow(40, 856, 88, 856, TO_CS, 2.5)
+    c.text(100, 848, "界面调用 engine.trigger(\"绑定名\", 参数)，C# 里对应的处理函数被执行", 12.5, TEXT)
 
-    c.node(40, 802, 1320, None,
+    c.node(40, 886, 1320, None,
            "游戏本体提供基础：prefab 系统与各类 ECS 系统（C# 直接调用）；界面组件、模块注册表、本地化字典（界面通过 cs2/* 模块使用）",
            ENG, ENG_B, tsize=12.5, bsize=12.5, min_h=52)
-    c.save("01-module-map.png", 882)
+    c.save("01-module-map.png", 966)
 
 
 # ---------------------------------------------------------------- 图 2 启动时序

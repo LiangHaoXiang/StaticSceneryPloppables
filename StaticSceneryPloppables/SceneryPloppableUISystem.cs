@@ -60,7 +60,16 @@ namespace StaticSceneryPloppables
             AddBinding(m_OptionalIconBinding);
             AddBinding(new TriggerBinding<string>("ssp", "requestOptionalIcon", RequestOptionalIcon));
             // 面板挂载/卸载上报：面板关闭时不再推送 uievent（否则 UI 侧没有 handler，会刷 WARN）
-            AddBinding(new TriggerBinding<bool>("ssp", "panelVisible", visible => { m_PanelVisible = visible; }));
+            AddBinding(new TriggerBinding<bool>("ssp", "panelVisible", visible =>
+            {
+                // 面板重新打开：把「每种建筑已放置多少」标为待重算，定位按钮才不会按旧数据显示
+                if (visible && !m_PanelVisible)
+                {
+                    m_PlacedDirty = true;
+                }
+
+                m_PanelVisible = visible;
+            }));
             // 面板布局切换（单行 / 双行）：写入用户设置并立即保存，下次进游戏保持
             AddBinding(new TriggerBinding<bool>("ssp", "setCompactLayout", SetCompactLayout));
             // 放置工具激活状态（Esc 两段式第一段的判断依据）：前端 Back 据此决定先退工具还是关面板
@@ -77,6 +86,7 @@ namespace StaticSceneryPloppables
                 }
                 tool?.DeactivateTool();
             }));
+            InitLocate();
         }
 
         protected override void OnUpdate()
@@ -122,6 +132,7 @@ namespace StaticSceneryPloppables
             }
 
             m_ToolWasActive = toolActive;
+            UpdatePlaced();
             m_ToolActiveBinding.Update();
 
             // C# 侧事件 → 推给 UI（面板据此关闭）
